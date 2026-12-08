@@ -22,8 +22,22 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 | HP inicial | 100 |
 | Mordida | succiona 10 HP al más cercano |
 | Espera entre mordidas | 5 s |
-| Muerto (0 HP) | no puede morder y deja de emitir su tono |
+| **Hambre** (pantalla prendida) | −1 HP cada 30 s: hay que morder para sobrevivir |
 | **Ataúd** (pantalla apagada, app en segundo plano o fuera de la sala) | −1 HP cada 5 s; los demás te ven "en el ataúd" y no te pueden morder |
+| **🌕 Luna llena** | los primeros 5 min de cada media hora (xx:00 y xx:30), mordidas dobles; aviso 1 min antes |
+| Muerto (0 HP) | no puede morder y deja de emitir su tono |
+
+Todos estos números están juntos en el objeto `CONFIG`, al principio del código de `index.html`.
+
+La luna llena usa la hora de cada celular, así que todos la ven al mismo tiempo. El daño de una mordida lo calcula el celular de la víctima.
+
+### Instalar en el celular
+
+En Android aparece un botón **📲 Agregar a la pantalla de inicio** en la pantalla de entrada. En iPhone: **Compartir → Agregar a inicio**. Se abre a pantalla completa, con ícono propio.
+
+### Versión
+
+Abajo de todo se ve la versión (por ejemplo `VampFest v0.4`). Si no coincide con la última publicada, recargá la página.
 
 ### Modo bolsillo
 

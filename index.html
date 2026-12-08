@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#140709">
 <title>VampFest · Prueba</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="VampFest">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root {
@@ -12,6 +19,19 @@
     --muted: #b39a97; --blood: #e0303a; --blood-dim: #7a1b21; --ok: #5fd38a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body.playing { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+  #biteBar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 30%);
+  }
+  #biteBar[hidden] { display: none; }
+  #biteBar button { max-width: 520px; margin: 0 auto; display: block; }
+  .event { text-align: center; font-weight: 600; border-color: #6b5a1a; background: #241f0c; color: #f4e3a1; }
+  .event.on { border-color: #e8c547; background: #3a3210; color: #fff3c4; }
+  .version { text-align: center; color: #5e4744; font-size: .75rem; margin: 18px 0 0; }
+  #install[hidden] { display: none; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -54,7 +74,7 @@
   #net.off::before { content: "● "; color: var(--blood); }
   #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
 
-  #bite { font-size: 1.3rem; padding: 22px; margin-bottom: 14px; }
+  #bite { font-size: 1.3rem; padding: 20px; }
   #bite small { display: block; font-size: .85rem; font-weight: 500; opacity: .85; }
 
   ol.list { margin: 0; padding: 0; list-style: none; }
@@ -141,6 +161,13 @@
         Si volvés a entrar con la misma sala y canal, seguís con tu HP.
       </p>
     </div>
+    <div class="card" id="install" hidden>
+      <h2>Instalar en el celular</h2>
+      <button id="installBtn" class="secondary" hidden>📲 Agregar a la pantalla de inicio</button>
+      <p class="hint" id="installIos" hidden>
+        En iPhone: tocá <b>Compartir</b> (el cuadrado con la flecha) y después <b>Agregar a inicio</b>.
+      </p>
+    </div>
   </section>
 
   <!-- ===== Juego ===== -->
@@ -155,7 +182,7 @@
       <span id="net" class="off">Conectando…</span>
     </div>
 
-    <button id="bite" disabled>🩸 Succionar<small id="biteSub">Nadie cerca</small></button>
+    <div id="event" class="card event" hidden></div>
 
     <div class="card">
       <h2>Más cercanos</h2>
@@ -187,7 +214,12 @@
       </details>
     </div>
   </section>
+  <p class="version" id="version"></p>
 </main>
+
+<div id="biteBar" hidden>
+  <button id="bite" disabled>🩸 Succionar<small id="biteSub">Nadie cerca</small></button>
+</div>
 
 <div id="pocket" hidden>
   <p id="pocketHp"></p>
@@ -202,17 +234,40 @@
 
 <script>
 (() => {
-  // ---------- Configuración del juego ----------
-  const N = 8;                  // canales
-  const STEP = 300;             // Hz entre canales
-  const ON_DB = 12, OFF_DB = 8; // umbrales de detección (con histéresis)
-  const HP_START = 100;
-  const BITE = 10;              // HP que se succiona por mordida
-  const COOLDOWN_MS = 5000;     // espera entre mordidas
-  const COFFIN_MS_PER_HP = 5000;// en el ataúd: −1 HP cada 5 s
-  const PRESENCE_MS = 4000;
-  const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
-  const STORE = 'vampfest-v1';
+  // =====================================================================
+  // CONFIGURACIÓN: todos los números del juego están acá.
+  // =====================================================================
+  const CONFIG = {
+    VERSION: 'v0.4',             // subirla en cada publicación
+
+    // Juego
+    HP_START: 100,
+    BITE: 10,                    // HP que se succiona por mordida
+    COOLDOWN_MS: 5000,           // espera entre mordidas
+    HUNGER_MS_PER_HP: 30000,     // hambre: −1 HP cada 30 s (pantalla prendida)
+    COFFIN_MS_PER_HP: 5000,      // ataúd: −1 HP cada 5 s (pantalla apagada / fuera)
+
+    // Eventos con hora (según el reloj de cada celular, igual para todos)
+    EVENTS: [
+      // Luna llena: los primeros 5 minutos de cada media hora, mordidas x2
+      { id: 'moon', name: '🌕 Luna llena', desc: 'mordidas dobles', everyMin: 30, durMin: 5, biteMult: 2 }
+    ],
+    EVENT_WARN_MS: 60000,        // aviso 1 min antes de que empiece
+
+    // Proximidad por ultrasonido
+    CHANNELS: 8,
+    STEP_HZ: 300,                // Hz entre canales
+    ON_DB: 12, OFF_DB: 8,        // umbrales de detección (con histéresis)
+    ANALYZE_MS: 100,             // análisis 10 veces por segundo (batería)
+    SCORE_SMOOTH: 0.5,           // suavizado entre análisis (0 = nada, 1 = congelado)
+
+    // Red
+    PRESENCE_MS: 4000,
+    BROKER: 'wss://broker.hivemq.com:8884/mqtt',
+    STORE: 'vampfest-v1'
+  };
+  const N = CONFIG.CHANNELS, STEP = CONFIG.STEP_HZ;
+  const { ON_DB, OFF_DB, HP_START, BITE, COOLDOWN_MS, COFFIN_MS_PER_HP, PRESENCE_MS, BROKER, STORE } = CONFIG;
 
   const $ = id => document.getElementById(id);
   for (let i = 1; i <= N; i++) $('channel').add(new Option('Canal ' + i, i));
@@ -276,8 +331,66 @@
       vibrate(300);
     }
   }
+  // ---------- Eventos con hora ----------
+  // Usan la hora local de cada celular: en una misma fiesta todos coinciden.
+  function eventState(now = Date.now()) {
+    const d = new Date(now);
+    const min = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / 60000;
+    let next = null;
+    for (const ev of CONFIG.EVENTS) {
+      const into = min % ev.everyMin;
+      if (into < ev.durMin) return { active: ev, msLeft: (ev.durMin - into) * 60000 };
+      const msTo = (ev.everyMin - into) * 60000;
+      if (!next || msTo < next.msTo) next = { ev, msTo };
+    }
+    return { active: null, next };
+  }
+  const biteMult = () => { const s = eventState(); return (s.active && s.active.biteMult) || 1; };
+  const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  let lastEventId = null;
+  function renderEvent(now) {
+    const s = eventState(now), el = $('event');
+    if (s.active) {
+      el.hidden = false;
+      el.className = 'card event on';
+      el.textContent = `${s.active.name}: ${s.active.desc} · quedan ${mmss(s.msLeft)}`;
+      // Avisar solo cuando empieza mientras jugás (no al entrar con el evento ya en curso)
+      if (lastEventId !== null && lastEventId !== s.active.id) {
+        toast(`${s.active.name}: ${s.active.desc}`);
+        vibrate([100, 60, 100, 60, 300]);
+      }
+      lastEventId = s.active.id;
+    } else {
+      lastEventId = '';
+      if (s.next && s.next.msTo <= CONFIG.EVENT_WARN_MS) {
+        el.hidden = false;
+        el.className = 'card event';
+        el.textContent = `${s.next.ev.name} en ${mmss(s.next.msTo)} · ${s.next.ev.desc}`;
+      } else {
+        el.hidden = true;
+      }
+    }
+  }
+
+  // ---------- Tic del juego: hambre, reloj del ataúd y eventos ----------
+  let lastTick = 0, hungerAcc = 0;
   setInterval(() => {
-    if (playing && document.visibilityState === 'visible') { saved.ts = Date.now(); save(); }
+    if (!playing || document.visibilityState !== 'visible') { lastTick = 0; return; }
+    const now = Date.now();
+    if (lastTick && saved.hp > 0) {
+      hungerAcc += now - lastTick;
+      const loss = Math.floor(hungerAcc / CONFIG.HUNGER_MS_PER_HP);
+      if (loss > 0) {
+        hungerAcc -= loss * CONFIG.HUNGER_MS_PER_HP;
+        setHp(saved.hp - loss);
+        if (saved.hp === 0) toast('☠️ Moriste de hambre');
+      }
+    }
+    lastTick = now;
+    saved.ts = now;
+    save();
+    renderEvent(now);
   }, 1000);
 
   // ---------- Audio ----------
@@ -333,13 +446,13 @@
     osc.connect(gain);
     osc.start();
     applyGain();
-    $('info').textContent = `Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz`;
-    cancelAnimationFrame(raf);
-    loop();
+    $('info').textContent = `Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz · análisis cada ${CONFIG.ANALYZE_MS} ms`;
+    clearInterval(raf);
+    raf = setInterval(analyze, CONFIG.ANALYZE_MS);
   }
 
   function stopAudio() {
-    cancelAnimationFrame(raf);
+    clearInterval(raf);
     try { osc && osc.stop(); } catch (_) {}
     stream && stream.getTracks().forEach(t => t.stop());
     ctx && ctx.close().catch(() => {});
@@ -414,10 +527,12 @@
       renderPlayers();
     } else if (kind === 'bite' && ch === myCh) {
       if (d.id === saved.id || !playing) return;
-      const dmg = Math.min(BITE, saved.hp);
+      // El daño lo calcula la víctima con su propio reloj (luna llena incluida)
+      const mult = biteMult();
+      const dmg = Math.min(BITE * mult, saved.hp);
       if (dmg > 0) {
         setHp(saved.hp - dmg);
-        toast(`🩸 ¡Te mordieron! −${dmg} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+        toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' 🌕' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
         vibrate([200, 100, 200]);
         document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt');
       }
@@ -468,7 +583,8 @@
     if (wait > 0) { btn.disabled = true; sub.textContent = `Recargando… ${Math.ceil(wait / 1000)} s`; return; }
     if (!target) { btn.disabled = true; sub.textContent = 'Nadie cerca'; return; }
     btn.disabled = false;
-    sub.textContent = 'a ' + nameOf(target);
+    const mult = biteMult();
+    sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} 🌕` : '');
   }
 
   // ---------- Detección ----------
@@ -477,9 +593,9 @@
     return a.length ? a[Math.floor(a.length / 2)] : -130;
   }
 
-  let frame = 0, lastFloor = -130;
-  function loop() {
-    raf = requestAnimationFrame(loop);
+  // Corre cada CONFIG.ANALYZE_MS (no 60 veces por segundo) para ahorrar batería.
+  let lastFloor = -130;
+  function analyze() {
     if (!analyser) return;
     analyser.getFloatFrequencyData(buf);
     const binHz = ctx.sampleRate / analyser.fftSize;
@@ -500,12 +616,12 @@
       let peak = -Infinity;
       for (let b = c - 2; b <= c + 2; b++) if (buf[b] > peak) peak = buf[b];
       const snr = isFinite(peak) ? Math.max(0, peak - floor) : 0;
-      score[ch] = score[ch] * 0.85 + snr * 0.15;
+      score[ch] = score[ch] * CONFIG.SCORE_SMOOTH + snr * (1 - CONFIG.SCORE_SMOOTH);
       if (!detected[ch] && score[ch] > ON_DB) detected[ch] = true;
       else if (detected[ch] && score[ch] < OFF_DB) detected[ch] = false;
     }
 
-    if (frame++ % 6 === 0) render();
+    render();
     if ($('debug').open && !pocketOn) draw(floor);
   }
 
@@ -677,6 +793,10 @@
     renderPlayers();
     $('setup').hidden = true;
     $('run').hidden = false;
+    $('biteBar').hidden = false;
+    document.body.classList.add('playing');
+    lastEventId = null; lastTick = 0; hungerAcc = 0;
+    renderEvent(Date.now());
     requestWakeLock();
 
     if (window.mqtt) connectNet();
@@ -692,6 +812,8 @@
     wakeLock && wakeLock.release().catch(() => {});
     wakeLock = null;
     $('run').hidden = true;
+    $('biteBar').hidden = true;
+    document.body.classList.remove('playing');
     $('setup').hidden = false;
   }
 
@@ -699,6 +821,33 @@
   $('leave').addEventListener('click', leave);
   $('reset').addEventListener('click', () => { setHp(HP_START); toast('HP reiniciado a 100'); });
   setInterval(() => { if (playing) renderBite(); }, 500);
+
+  // ---------- Versión ----------
+  $('version').textContent = 'VampFest ' + CONFIG.VERSION;
+
+  // ---------- Instalar en el celular ----------
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let installEvt = null;
+  if (!standalone && isIos) {
+    $('install').hidden = false;
+    $('installIos').hidden = false;
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installEvt = e;
+    $('install').hidden = false;
+    $('installBtn').hidden = false;
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice.catch(() => {});
+    installEvt = null;
+    $('install').hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { $('install').hidden = true; });
 })();
 </script>
 </body>

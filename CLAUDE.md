@@ -10,6 +10,8 @@ Fase actual: prueba jugable para hasta 8 jugadores. Es una sola página estátic
 
 - Proximidad: Web Audio API. Cada canal (1–8) emite un tono fijo (bandas de 17, 18 o 19 kHz, 300 Hz entre canales) y se detectan los demás con FFT del micrófono.
 - Red: MQTT sobre WebSocket contra el broker público `wss://broker.hivemq.com:8884/mqtt`, con `mqtt.js` desde unpkg (versión fijada). Tópicos `vampfest-v1/<sala>/p/<canal>` (presencia retenida + LWT para "ataúd"), `bite/<canal>` y `drain/<canal>`. Cada celular es dueño de su HP (guardado en `localStorage`); no hay servidor propio.
+- Todos los números del juego (HP, mordida, espera, hambre, ataúd, eventos con hora, detección, red) están en el objeto `CONFIG` al principio del script. `CONFIG.VERSION` se muestra en pantalla: subirla en cada publicación.
+- Instalable: `manifest.webmanifest` + `icons/` (PNG generados por código; arte provisorio). Sin service worker a propósito, para que nunca se quede una versión vieja en caché.
 - No hay build, lint ni tests. El micrófono exige HTTPS (o `localhost`). Para probar en una PC sin dos celulares: servir la carpeta con `python -m http.server`, abrir `127.0.0.1` y `localhost` (orígenes distintos = `localStorage` distinto) y reemplazar `navigator.mediaDevices.getUserMedia` por un oscilador en la frecuencia del otro canal.
 
 ## Git / GitHub
