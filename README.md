@@ -22,7 +22,8 @@ Antes de construir el juego, esta página prueba si los celulares pueden detecta
 - Si la intensidad (dB) sube al acercarse y sirve para ordenar quién está más cerca.
 - Con el celular en el bolsillo.
 - **Con música fuerte** de fondo.
-- Si en la banda de 18 kHz falla, repetir todo en la de 17 kHz.
+- Repetir todo en las tres bandas: 17 kHz (más compatible, algo audible), 18 kHz (recomendada) y 19 kHz (más inaudible, puede que algunos celulares no la emitan o no la capten).
+- Preguntar a la persona más joven del grupo si oye algún pitido en cada banda.
 
 ### Cómo funciona
 
