@@ -45,7 +45,7 @@ El botón **🌑 Modo bolsillo** pone la pantalla totalmente negra sin bloquear 
 
 ### Detalles técnicos
 
-En **Detalles técnicos** (abajo de todo) están las barras de cada canal, el espectro de audio, el control del tono y un botón para reiniciar tu HP.
+Están ocultos. Para mostrarlos u ocultarlos, **tocá el número de versión** abajo de todo (o abrí el link con `?debug`). La elección queda guardada en el celular. Ahí están las barras de cada canal, el espectro de audio, el control y el volumen del tono, y un botón para reiniciar tu HP.
 
 ### Cómo funciona
 

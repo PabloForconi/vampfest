@@ -30,7 +30,8 @@
   #biteBar button { max-width: 520px; margin: 0 auto; display: block; }
   .event { text-align: center; font-weight: 600; border-color: #6b5a1a; background: #241f0c; color: #f4e3a1; }
   .event.on { border-color: #e8c547; background: #3a3210; color: #fff3c4; }
-  .version { text-align: center; color: #5e4744; font-size: .75rem; margin: 18px 0 0; }
+  .version { text-align: center; color: #5e4744; font-size: .75rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .version.debug { color: var(--muted); }
   #install[hidden] { display: none; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
@@ -199,7 +200,7 @@
       <button id="leave" class="secondary">Salir</button>
     </div>
 
-    <div class="card">
+    <div class="card" id="debugCard" hidden>
       <details id="debug">
         <summary>Detalles técnicos</summary>
         <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
@@ -238,7 +239,7 @@
   // CONFIGURACIÓN: todos los números del juego están acá.
   // =====================================================================
   const CONFIG = {
-    VERSION: 'v0.6',             // subirla en cada publicación
+    VERSION: 'v0.7',             // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -826,6 +827,22 @@
 
   // ---------- Versión ----------
   $('version').textContent = 'VampFest ' + CONFIG.VERSION;
+
+  // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------
+  // También con ?debug en la URL. La elección queda guardada en el celular.
+  function setDebug(on) {
+    saved.debug = on; save();
+    $('debugCard').hidden = !on;
+    $('debug').open = on;
+    $('version').classList.toggle('debug', on);
+    $('version').textContent = 'VampFest ' + CONFIG.VERSION + (on ? ' · detalles técnicos' : '');
+  }
+  if (new URLSearchParams(location.search).has('debug')) saved.debug = true;
+  setDebug(!!saved.debug);
+  $('version').addEventListener('click', () => {
+    setDebug(!saved.debug);
+    toast(saved.debug ? 'Detalles técnicos visibles' : 'Detalles técnicos ocultos');
+  });
 
   // ---------- Instalar en el celular ----------
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
