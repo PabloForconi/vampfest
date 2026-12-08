@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140709">
+<title>VampFest · Prueba de ultrasonido</title>
+<style>
+  :root {
+    --bg: #140709; --card: #22100f; --line: #3d1c1a; --text: #f3e6e4;
+    --muted: #b39a97; --blood: #e0303a; --blood-dim: #7a1b21; --ok: #5fd38a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  header { text-align: center; margin: 8px 0 20px; }
+  h1 { margin: 0; font-size: 2rem; letter-spacing: .02em; }
+  h1 span { color: var(--blood); }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  h2 { font-size: 1rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  label { display: block; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
+  select, input[type=range] { display: block; width: 100%; margin-top: 6px; }
+  select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px; font-size: 1rem;
+  }
+  input[type=range] { accent-color: var(--blood); }
+  .check { display: flex; align-items: center; gap: 10px; color: var(--text); }
+  .check input { width: 22px; height: 22px; accent-color: var(--blood); }
+  button {
+    width: 100%; border: 0; border-radius: 12px; padding: 16px;
+    font-size: 1.1rem; font-weight: 700; color: #fff; background: var(--blood); cursor: pointer;
+  }
+  button.secondary { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 600; padding: 12px; }
+  .hint { color: var(--muted); font-size: .85rem; margin: 12px 0 0; }
+  .error { background: #3a0d10; border-color: var(--blood); color: #ffd6d8; }
+  .me { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .me strong { font-size: 1.4rem; }
+  .me small { color: var(--muted); }
+  #selfcheck { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  ol#nearest { margin: 0; padding: 0; list-style: none; }
+  ol#nearest li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; border-radius: 10px; background: var(--bg); margin-bottom: 8px; font-size: 1.1rem;
+  }
+  ol#nearest li.empty { color: var(--muted); justify-content: center; font-size: .95rem; }
+  .tag { font-size: .8rem; padding: 3px 8px; border-radius: 999px; background: var(--blood-dim); }
+  .tag.hot { background: var(--blood); }
+  .row { display: grid; grid-template-columns: 74px 1fr 64px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .9rem; }
+  .row .name { white-space: nowrap; }
+  .row.self .name { color: var(--muted); }
+  .bar { height: 12px; border-radius: 6px; background: var(--bg); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blood-dim); transition: width .15s; }
+  .row.on .bar i { background: var(--blood); }
+  .row.self .bar i { background: #555; }
+  .row .db { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  canvas { width: 100%; height: 160px; display: block; background: var(--bg); border-radius: 10px; }
+  #info { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🧛 Vamp<span>Fest</span></h1>
+    <p>Prueba de proximidad por ultrasonido</p>
+  </header>
+
+  <div id="err" class="card error" hidden></div>
+
+  <section id="setup">
+    <div class="card">
+      <label>Tu canal (cada celular uno distinto)
+        <select id="channel"></select>
+      </label>
+      <label>Banda de frecuencia
+        <select id="band">
+          <option value="18000">18 – 20 kHz · inaudible (recomendado)</option>
+          <option value="17000">17 – 19 kHz · más compatible, puede oírse un pitido</option>
+        </select>
+      </label>
+      <label>Volumen del tono
+        <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
+      </label>
+      <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
+      <button id="start">Empezar</button>
+      <p class="hint">
+        Subí el volumen del celular al máximo y no uses auriculares ni Bluetooth.
+        Todos los celulares de la prueba tienen que usar la misma banda.
+      </p>
+    </div>
+  </section>
+
+  <section id="run" hidden>
+    <div class="card">
+      <div class="me">
+        <strong id="meName">Canal 1</strong>
+        <small id="meFreq"></small>
+      </div>
+      <div id="selfcheck"></div>
+    </div>
+
+    <div class="card">
+      <h2>Más cercanos</h2>
+      <ol id="nearest"></ol>
+    </div>
+
+    <div class="card">
+      <h2>Todos los canales</h2>
+      <div id="channels"></div>
+      <label class="check" style="margin:12px 0 0"><input type="checkbox" id="emit2" checked> Emitir mi tono</label>
+    </div>
+
+    <div class="card">
+      <h2>Espectro</h2>
+      <canvas id="spec"></canvas>
+      <small id="info"></small>
+    </div>
+
+    <button id="stop" class="secondary">Detener</button>
+  </section>
+</main>
+
+<script>
+(() => {
+  const N = 8;            // canales
+  const STEP = 300;       // Hz entre canales
+  const ON_DB = 12;       // SNR para considerar "detectado"
+  const OFF_DB = 8;       // histéresis para dejar de detectarlo
+
+  const $ = id => document.getElementById(id);
+  for (let i = 1; i <= N; i++) $('channel').add(new Option('Canal ' + i, i));
+  $('channel').value = String(1 + Math.floor(Math.random() * N));
+
+  let ctx, osc, gain, analyser, stream, buf, raf, wakeLock;
+  let myCh = 1, base = 18000;
+  const score = new Array(N + 1).fill(0);
+  const detected = new Array(N + 1).fill(false);
+  const freqOf = ch => base + (ch - 1) * STEP;
+
+  function showError(msg) { $('err').textContent = msg; $('err').hidden = !msg; }
+
+  if (!window.isSecureContext) {
+    showError('Esta página necesita HTTPS para poder usar el micrófono.');
+  }
+
+  // Filas de canales
+  const rows = [];
+  for (let ch = 1; ch <= N; ch++) {
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.innerHTML = `<span class="name">Canal ${ch}</span><div class="bar"><i></i></div><span class="db">—</span>`;
+    $('channels').appendChild(r);
+    rows[ch] = r;
+  }
+
+  function applyGain() {
+    if (!gain) return;
+    const on = $('emit2').checked;
+    gain.gain.setTargetAtTime(on ? +$('vol').value : 0, ctx.currentTime, 0.05);
+  }
+  $('emit2').addEventListener('change', applyGain);
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (_) { /* no crítico */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (ctx) requestWakeLock(); });
+
+  async function start() {
+    showError('');
+    myCh = +$('channel').value;
+    base = +$('band').value;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+
+      const src = ctx.createMediaStreamSource(stream);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 8192;
+      analyser.smoothingTimeConstant = 0.5;
+      analyser.minDecibels = -130;
+      analyser.maxDecibels = -10;
+      src.connect(analyser);
+      buf = new Float32Array(analyser.frequencyBinCount);
+
+      gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+      osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freqOf(myCh);
+      osc.connect(gain);
+      osc.start();
+
+      $('emit2').checked = $('emit').checked;
+      applyGain();
+      requestWakeLock();
+
+      score.fill(0); detected.fill(false);
+      for (let ch = 1; ch <= N; ch++) rows[ch].classList.toggle('self', ch === myCh);
+      $('meName').textContent = 'Sos el canal ' + myCh;
+      $('meFreq').textContent = (freqOf(myCh) / 1000).toFixed(1) + ' kHz';
+      $('info').textContent = `Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz`;
+      $('setup').hidden = true;
+      $('run').hidden = false;
+      loop();
+    } catch (e) {
+      stop();
+      showError('No se pudo iniciar el audio: ' + (e && e.message ? e.message : e) +
+        '. Revisá que hayas dado permiso al micrófono.');
+    }
+  }
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    try { osc && osc.stop(); } catch (_) {}
+    stream && stream.getTracks().forEach(t => t.stop());
+    ctx && ctx.close();
+    wakeLock && wakeLock.release().catch(() => {});
+    ctx = osc = gain = analyser = stream = wakeLock = null;
+    $('run').hidden = true;
+    $('setup').hidden = false;
+  }
+
+  $('start').addEventListener('click', start);
+  $('stop').addEventListener('click', stop);
+
+  function median(arr) {
+    const a = arr.slice().sort((x, y) => x - y);
+    return a.length ? a[Math.floor(a.length / 2)] : -130;
+  }
+
+  let frame = 0;
+  function loop() {
+    raf = requestAnimationFrame(loop);
+    analyser.getFloatFrequencyData(buf);
+    const binHz = ctx.sampleRate / analyser.fftSize;
+    const bin = f => Math.round(f / binHz);
+
+    // Piso de ruido: mediana de la banda, excluyendo los canales
+    const lo = bin(base - 400), hi = Math.min(buf.length - 1, bin(freqOf(N) + 400));
+    const chanBins = [];
+    for (let ch = 1; ch <= N; ch++) chanBins.push(bin(freqOf(ch)));
+    const noise = [];
+    for (let b = lo; b <= hi; b++) {
+      if (chanBins.some(c => Math.abs(c - b) <= 6)) continue;
+      if (isFinite(buf[b])) noise.push(buf[b]);
+    }
+    const floor = median(noise);
+
+    for (let ch = 1; ch <= N; ch++) {
+      const c = bin(freqOf(ch));
+      let peak = -Infinity;
+      for (let b = c - 2; b <= c + 2; b++) if (buf[b] > peak) peak = buf[b];
+      const snr = isFinite(peak) ? Math.max(0, peak - floor) : 0;
+      score[ch] = score[ch] * 0.85 + snr * 0.15;
+      if (!detected[ch] && score[ch] > ON_DB) detected[ch] = true;
+      else if (detected[ch] && score[ch] < OFF_DB) detected[ch] = false;
+    }
+
+    if (frame++ % 6 === 0) render(floor);
+    draw(floor);
+  }
+
+  function closeness(s) {
+    if (s > 30) return ['muy cerca', 'hot'];
+    if (s > 20) return ['cerca', ''];
+    return ['lejos', ''];
+  }
+
+  function render(floor) {
+    for (let ch = 1; ch <= N; ch++) {
+      const r = rows[ch];
+      const s = score[ch];
+      r.classList.toggle('on', detected[ch] && ch !== myCh);
+      r.querySelector('i').style.width = Math.min(100, s / 40 * 100) + '%';
+      r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + ' dB';
+    }
+
+    const others = [];
+    for (let ch = 1; ch <= N; ch++) if (ch !== myCh && detected[ch]) others.push(ch);
+    others.sort((a, b) => score[b] - score[a]);
+    const ol = $('nearest');
+    if (!others.length) {
+      ol.innerHTML = '<li class="empty">Nadie detectado todavía…</li>';
+    } else {
+      ol.innerHTML = others.slice(0, 3).map(ch => {
+        const [txt, cls] = closeness(score[ch]);
+        return `<li><span>🧛 Canal ${ch}</span><span class="tag ${cls}">${txt} · ${score[ch].toFixed(0)} dB</span></li>`;
+      }).join('');
+    }
+
+    const self = score[myCh];
+    let msg;
+    if (!$('emit2').checked) msg = 'No estás emitiendo: solo escuchás.';
+    else if (self > 25) msg = `✅ Tu micrófono capta tu propio tono (${self.toFixed(0)} dB): tu celular emite y escucha esta banda.`;
+    else if (self > 10) msg = `⚠️ Tu propio tono se capta débil (${self.toFixed(0)} dB). Subí el volumen o probá la banda de 17 kHz.`;
+    else msg = `❌ Tu micrófono no capta tu propio tono (${self.toFixed(0)} dB). Puede que tu celular no emita o no capte esta banda.`;
+    $('selfcheck').textContent = msg + ` · Ruido de fondo: ${isFinite(floor) ? floor.toFixed(0) : '—'} dB`;
+  }
+
+  function draw(floor) {
+    const cv = $('spec');
+    const dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth * dpr, H = cv.clientHeight * dpr;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, W, H);
+
+    const binHz = ctx.sampleRate / analyser.fftSize;
+    const fLo = base - 500, fHi = freqOf(N) + 500;
+    const x = f => (f - fLo) / (fHi - fLo) * W;
+    const y = db => H - (Math.max(-130, Math.min(-10, db)) + 130) / 120 * H;
+
+    for (let ch = 1; ch <= N; ch++) {
+      g.fillStyle = ch === myCh ? 'rgba(150,150,150,.25)' : (detected[ch] ? 'rgba(224,48,58,.35)' : 'rgba(224,48,58,.10)');
+      g.fillRect(x(freqOf(ch)) - 3 * dpr, 0, 6 * dpr, H);
+    }
+    if (isFinite(floor)) {
+      g.strokeStyle = 'rgba(255,255,255,.25)';
+      g.setLineDash([4 * dpr, 4 * dpr]);
+      g.beginPath(); g.moveTo(0, y(floor)); g.lineTo(W, y(floor)); g.stroke();
+      g.setLineDash([]);
+    }
+    g.strokeStyle = '#f3e6e4';
+    g.lineWidth = 1.5 * dpr;
+    g.beginPath();
+    const b0 = Math.floor(fLo / binHz), b1 = Math.min(buf.length - 1, Math.ceil(fHi / binHz));
+    for (let b = b0; b <= b1; b++) {
+      const px = x(b * binHz), py = y(isFinite(buf[b]) ? buf[b] : -130);
+      b === b0 ? g.moveTo(px, py) : g.lineTo(px, py);
+    }
+    g.stroke();
+  }
+})();
+</script>
+</body>
+</html>
