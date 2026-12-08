@@ -203,9 +203,6 @@
       <details id="debug">
         <summary>Detalles técnicos</summary>
         <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
-        <label>Volumen del tono
-          <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
-        </label>
         <div id="channels"></div>
         <span id="selfcheck"></span>
         <canvas id="spec"></canvas>
@@ -238,7 +235,7 @@
   // CONFIGURACIÓN: todos los números del juego están acá.
   // =====================================================================
   const CONFIG = {
-    VERSION: 'v0.4',             // subirla en cada publicación
+    VERSION: 'v0.5',             // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -257,6 +254,7 @@
     // Proximidad por ultrasonido
     CHANNELS: 8,
     STEP_HZ: 300,                // Hz entre canales
+    TONE_VOLUME: 1,              // volumen del tono: siempre al máximo (0 a 1)
     ON_DB: 12, OFF_DB: 8,        // umbrales de detección (con histéresis)
     ANALYZE_MS: 100,             // análisis 10 veces por segundo (batería)
     SCORE_SMOOTH: 0.5,           // suavizado entre análisis (0 = nada, 1 = congelado)
@@ -410,10 +408,9 @@
   function applyGain() {
     if (!gain || !ctx) return;
     const on = $('emit').checked && saved.hp > 0;
-    gain.gain.setTargetAtTime(on ? +$('vol').value : 0, ctx.currentTime, 0.05);
+    gain.gain.setTargetAtTime(on ? CONFIG.TONE_VOLUME : 0, ctx.currentTime, 0.05);
   }
   $('emit').addEventListener('change', applyGain);
-  $('vol').addEventListener('input', applyGain);
 
   async function requestWakeLock() {
     try {
