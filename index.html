@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#140709">
-<title>VampFest · Prueba de ultrasonido</title>
+<title>VampFest · Prueba</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root {
     --bg: #140709; --card: #22100f; --line: #3d1c1a; --text: #f3e6e4;
     --muted: #b39a97; --blood: #e0303a; --blood-dim: #7a1b21; --ok: #5fd38a;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -21,11 +22,11 @@
   h1 { margin: 0; font-size: 2rem; letter-spacing: .02em; }
   h1 span { color: var(--blood); }
   header p { margin: 4px 0 0; color: var(--muted); }
-  h2 { font-size: 1rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  h2 { font-size: .85rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
   label { display: block; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
-  select, input[type=range] { display: block; width: 100%; margin-top: 6px; }
-  select {
+  select, input[type=text], input[type=range] { display: block; width: 100%; margin-top: 6px; }
+  select, input[type=text] {
     background: var(--bg); color: var(--text); border: 1px solid var(--line);
     border-radius: 10px; padding: 12px; font-size: 1rem;
   }
@@ -36,21 +37,39 @@
     width: 100%; border: 0; border-radius: 12px; padding: 16px;
     font-size: 1.1rem; font-weight: 700; color: #fff; background: var(--blood); cursor: pointer;
   }
+  button:disabled { background: var(--blood-dim); color: #d9a9ac; cursor: default; }
   button.secondary { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 600; padding: 12px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .hint { color: var(--muted); font-size: .85rem; margin: 12px 0 0; }
   .error { background: #3a0d10; border-color: var(--blood); color: #ffd6d8; }
+
   .me { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .me strong { font-size: 1.4rem; }
-  .me small { color: var(--muted); }
-  #selfcheck { margin-top: 8px; font-size: .85rem; color: var(--muted); }
-  ol#nearest { margin: 0; padding: 0; list-style: none; }
-  ol#nearest li {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 14px; border-radius: 10px; background: var(--bg); margin-bottom: 8px; font-size: 1.1rem;
+  .me strong { font-size: 1.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me small { color: var(--muted); white-space: nowrap; }
+  .hp { margin: 12px 0 4px; height: 28px; border-radius: 14px; background: var(--bg); overflow: hidden; position: relative; }
+  .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #a3121c, var(--blood)); transition: width .3s; }
+  .hp b { position: relative; display: block; text-align: center; line-height: 28px; font-size: .95rem; }
+  #net { font-size: .8rem; color: var(--muted); }
+  #net.on::before { content: "● "; color: var(--ok); }
+  #net.off::before { content: "● "; color: var(--blood); }
+  #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
+
+  #bite { font-size: 1.3rem; padding: 22px; margin-bottom: 14px; }
+  #bite small { display: block; font-size: .85rem; font-weight: 500; opacity: .85; }
+
+  ol.list { margin: 0; padding: 0; list-style: none; }
+  ol.list li {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 12px 14px; border-radius: 10px; background: var(--bg); margin-bottom: 8px;
   }
-  ol#nearest li.empty { color: var(--muted); justify-content: center; font-size: .95rem; }
-  .tag { font-size: .8rem; padding: 3px 8px; border-radius: 999px; background: var(--blood-dim); }
+  ol.list li.empty { color: var(--muted); justify-content: center; font-size: .95rem; }
+  ol.list li.target { outline: 2px solid var(--blood); }
+  .tag { font-size: .8rem; padding: 3px 8px; border-radius: 999px; background: var(--blood-dim); white-space: nowrap; }
   .tag.hot { background: var(--blood); }
+  .tag.grey { background: #333; color: var(--muted); }
+
+  details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  details[open] summary { margin-bottom: 12px; }
   .row { display: grid; grid-template-columns: 74px 1fr 64px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .9rem; }
   .row .name { white-space: nowrap; }
   .row.self .name { color: var(--muted); }
@@ -59,97 +78,213 @@
   .row.on .bar i { background: var(--blood); }
   .row.self .bar i { background: #555; }
   .row .db { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-  canvas { width: 100%; height: 160px; display: block; background: var(--bg); border-radius: 10px; }
-  #info { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+  canvas { width: 100%; height: 160px; display: block; background: var(--bg); border-radius: 10px; margin-top: 8px; }
+  #info, #selfcheck { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #000; border: 1px solid var(--blood); color: var(--text); padding: 12px 18px; border-radius: 12px;
+    max-width: 90vw; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20;
+  }
+  #toast.show { opacity: 1; }
+  body.hurt { animation: hurt .5s; }
+  @keyframes hurt { 0%,100% { background: var(--bg); } 30% { background: #5a0b12; } }
+
+  #pocket {
+    position: fixed; inset: 0; background: #000; z-index: 30; touch-action: none;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding-bottom: 40px; user-select: none; -webkit-user-select: none;
+  }
+  #pocket[hidden] { display: none; }
+  #pocket p { color: #1d1d1d; font-size: .8rem; margin: 4px; }
+  #pocket p.hold { color: #555; }
+
+  #resume {
+    position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.85);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  #resume[hidden] { display: none; }
+  #resume button { max-width: 360px; }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>🧛 Vamp<span>Fest</span></h1>
-    <p>Prueba de proximidad por ultrasonido</p>
+    <p>Prueba de juego por ultrasonido</p>
   </header>
 
   <div id="err" class="card error" hidden></div>
 
+  <!-- ===== Configuración ===== -->
   <section id="setup">
     <div class="card">
+      <label>Tu nombre
+        <input type="text" id="name" maxlength="16" placeholder="Drácula" autocomplete="nickname">
+      </label>
+      <label>Sala (todos los jugadores la misma)
+        <input type="text" id="room" maxlength="24" value="fiesta" autocapitalize="none" autocomplete="off">
+      </label>
       <label>Tu canal (cada celular uno distinto)
         <select id="channel"></select>
       </label>
-      <label>Banda de frecuencia
+      <label>Banda de frecuencia (todos la misma)
         <select id="band">
           <option value="18000">18 – 20 kHz · casi inaudible (recomendado)</option>
           <option value="17000">17 – 19 kHz · más compatible, puede oírse un pitido</option>
           <option value="19000">19 – 21 kHz · más inaudible, menos compatible</option>
         </select>
       </label>
-      <label>Volumen del tono
-        <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
-      </label>
-      <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
-      <button id="start">Empezar</button>
+      <button id="start">Entrar a la sala</button>
       <p class="hint">
         Subí el volumen del celular al máximo y no uses auriculares ni Bluetooth.
-        Todos los celulares de la prueba tienen que usar la misma banda.
+        Si volvés a entrar con la misma sala y canal, seguís con tu HP.
       </p>
     </div>
   </section>
 
+  <!-- ===== Juego ===== -->
   <section id="run" hidden>
     <div class="card">
       <div class="me">
-        <strong id="meName">Canal 1</strong>
-        <small id="meFreq"></small>
+        <strong id="meName"></strong>
+        <small id="meInfo"></small>
       </div>
-      <div id="selfcheck"></div>
+      <div class="hp"><i id="hpBar"></i><b id="hpText"></b></div>
+      <div id="dead" hidden>☠️ Moriste</div>
+      <span id="net" class="off">Conectando…</span>
     </div>
+
+    <button id="bite" disabled>🩸 Succionar<small id="biteSub">Nadie cerca</small></button>
 
     <div class="card">
       <h2>Más cercanos</h2>
-      <ol id="nearest"></ol>
+      <ol class="list" id="nearest"></ol>
     </div>
 
     <div class="card">
-      <h2>Todos los canales</h2>
-      <div id="channels"></div>
-      <label class="check" style="margin:12px 0 0"><input type="checkbox" id="emit2" checked> Emitir mi tono</label>
+      <h2>Jugadores en la sala</h2>
+      <ol class="list" id="players"></ol>
+    </div>
+
+    <div class="btns">
+      <button id="pocketBtn" class="secondary">🌑 Modo bolsillo</button>
+      <button id="leave" class="secondary">Salir</button>
     </div>
 
     <div class="card">
-      <h2>Espectro</h2>
-      <canvas id="spec"></canvas>
-      <small id="info"></small>
+      <details id="debug">
+        <summary>Detalles técnicos</summary>
+        <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
+        <label>Volumen del tono
+          <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8">
+        </label>
+        <div id="channels"></div>
+        <span id="selfcheck"></span>
+        <canvas id="spec"></canvas>
+        <span id="info"></span>
+        <button id="reset" class="secondary" style="margin-top:12px">Reiniciar mi HP a 100</button>
+      </details>
     </div>
-
-    <button id="stop" class="secondary">Detener</button>
   </section>
 </main>
 
+<div id="pocket" hidden>
+  <p id="pocketHp"></p>
+  <p class="hold">Mantené apretado para salir</p>
+</div>
+
+<div id="resume" hidden>
+  <button id="resumeBtn">Tocá para volver al juego</button>
+</div>
+
+<div id="toast"></div>
+
 <script>
 (() => {
-  const N = 8;            // canales
-  const STEP = 300;       // Hz entre canales
-  const ON_DB = 12;       // SNR para considerar "detectado"
-  const OFF_DB = 8;       // histéresis para dejar de detectarlo
+  // ---------- Configuración del juego ----------
+  const N = 8;                  // canales
+  const STEP = 300;             // Hz entre canales
+  const ON_DB = 12, OFF_DB = 8; // umbrales de detección (con histéresis)
+  const HP_START = 100;
+  const BITE = 10;              // HP que se succiona por mordida
+  const COOLDOWN_MS = 5000;     // espera entre mordidas
+  const COFFIN_MS_PER_HP = 5000;// en el ataúd: −1 HP cada 5 s
+  const PRESENCE_MS = 4000;
+  const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+  const STORE = 'vampfest-v1';
 
   const $ = id => document.getElementById(id);
   for (let i = 1; i <= N; i++) $('channel').add(new Option('Canal ' + i, i));
-  $('channel').value = String(1 + Math.floor(Math.random() * N));
 
-  let ctx, osc, gain, analyser, stream, buf, raf, wakeLock;
-  let myCh = 1, base = 18000;
-  const score = new Array(N + 1).fill(0);
-  const detected = new Array(N + 1).fill(false);
+  // ---------- Estado persistente ----------
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (_) {}
+  if (!saved.id) saved.id = Math.random().toString(36).slice(2, 10);
+  $('name').value = saved.name || '';
+  $('room').value = saved.room || 'fiesta';
+  $('channel').value = String(saved.ch || 1 + Math.floor(Math.random() * N));
+  if (saved.band) $('band').value = String(saved.band);
+  const save = () => localStorage.setItem(STORE, JSON.stringify(saved));
+  save();
+
+  let myCh = 1, base = 18000, room = 'fiesta', myName = '';
+  let playing = false;
   const freqOf = ch => base + (ch - 1) * STEP;
 
   function showError(msg) { $('err').textContent = msg; $('err').hidden = !msg; }
+  if (!window.isSecureContext) showError('Esta página necesita HTTPS para poder usar el micrófono.');
 
-  if (!window.isSecureContext) {
-    showError('Esta página necesita HTTPS para poder usar el micrófono.');
+  let toastTimer;
+  function toast(msg) {
+    $('toast').textContent = msg;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000);
+  }
+  const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- HP ----------
+  function hp() { return saved.hp; }
+  function setHp(v) {
+    saved.hp = Math.max(0, Math.round(v));
+    save();
+    renderHp();
+    applyGain();
+    publishPresence();
+  }
+  function renderHp() {
+    const v = saved.hp;
+    $('hpBar').style.width = Math.min(100, v / HP_START * 100) + '%';
+    $('hpText').textContent = v + ' HP';
+    $('dead').hidden = v > 0;
+    $('pocketHp').textContent = v + ' HP';
   }
 
-  // Filas de canales
+  // ---------- Ataúd: penalización por tiempo desconectado ----------
+  function applyCoffin() {
+    const now = Date.now();
+    const away = now - (saved.ts || now);
+    saved.ts = now;
+    save();
+    if (away < 3000 || !(saved.hp > 0)) return;
+    const loss = Math.floor(away / COFFIN_MS_PER_HP);
+    if (loss > 0) {
+      setHp(saved.hp - loss);
+      toast(`⚰️ Estuviste ${Math.round(away / 1000)} s en el ataúd: −${loss} HP`);
+      vibrate(300);
+    }
+  }
+  setInterval(() => {
+    if (playing && document.visibilityState === 'visible') { saved.ts = Date.now(); save(); }
+  }, 1000);
+
+  // ---------- Audio ----------
+  let ctx, osc, gain, analyser, stream, buf, raf, wakeLock;
+  const score = new Array(N + 1).fill(0);
+  const detected = new Array(N + 1).fill(false);
+
   const rows = [];
   for (let ch = 1; ch <= N; ch++) {
     const r = document.createElement('div');
@@ -160,96 +295,196 @@
   }
 
   function applyGain() {
-    if (!gain) return;
-    const on = $('emit2').checked;
+    if (!gain || !ctx) return;
+    const on = $('emit').checked && saved.hp > 0;
     gain.gain.setTargetAtTime(on ? +$('vol').value : 0, ctx.currentTime, 0.05);
   }
-  $('emit2').addEventListener('change', applyGain);
+  $('emit').addEventListener('change', applyGain);
+  $('vol').addEventListener('input', applyGain);
 
   async function requestWakeLock() {
     try {
       if ('wakeLock' in navigator && document.visibilityState === 'visible') {
         wakeLock = await navigator.wakeLock.request('screen');
       }
-    } catch (_) { /* no crítico */ }
-  }
-  document.addEventListener('visibilitychange', () => { if (ctx) requestWakeLock(); });
-
-  async function start() {
-    showError('');
-    myCh = +$('channel').value;
-    base = +$('band').value;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      await ctx.resume();
-
-      const src = ctx.createMediaStreamSource(stream);
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 8192;
-      analyser.smoothingTimeConstant = 0.5;
-      analyser.minDecibels = -130;
-      analyser.maxDecibels = -10;
-      src.connect(analyser);
-      buf = new Float32Array(analyser.frequencyBinCount);
-
-      gain = ctx.createGain();
-      gain.gain.value = 0;
-      gain.connect(ctx.destination);
-      osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freqOf(myCh);
-      osc.connect(gain);
-      osc.start();
-
-      $('emit2').checked = $('emit').checked;
-      applyGain();
-      requestWakeLock();
-
-      score.fill(0); detected.fill(false);
-      for (let ch = 1; ch <= N; ch++) rows[ch].classList.toggle('self', ch === myCh);
-      $('meName').textContent = 'Sos el canal ' + myCh;
-      $('meFreq').textContent = (freqOf(myCh) / 1000).toFixed(1) + ' kHz';
-      $('info').textContent = `Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz`;
-      $('setup').hidden = true;
-      $('run').hidden = false;
-      loop();
-    } catch (e) {
-      stop();
-      showError('No se pudo iniciar el audio: ' + (e && e.message ? e.message : e) +
-        '. Revisá que hayas dado permiso al micrófono.');
-    }
+    } catch (_) {}
   }
 
-  function stop() {
+  async function startAudio() {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 8192;
+    analyser.smoothingTimeConstant = 0.5;
+    analyser.minDecibels = -130;
+    analyser.maxDecibels = -10;
+    src.connect(analyser);
+    buf = new Float32Array(analyser.frequencyBinCount);
+    gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(ctx.destination);
+    osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freqOf(myCh);
+    osc.connect(gain);
+    osc.start();
+    applyGain();
+    $('info').textContent = `Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz`;
+    cancelAnimationFrame(raf);
+    loop();
+  }
+
+  function stopAudio() {
     cancelAnimationFrame(raf);
     try { osc && osc.stop(); } catch (_) {}
     stream && stream.getTracks().forEach(t => t.stop());
-    ctx && ctx.close();
-    wakeLock && wakeLock.release().catch(() => {});
-    ctx = osc = gain = analyser = stream = wakeLock = null;
-    $('run').hidden = true;
-    $('setup').hidden = false;
+    ctx && ctx.close().catch(() => {});
+    ctx = osc = gain = analyser = stream = null;
+    score.fill(0); detected.fill(false);
   }
 
-  $('start').addEventListener('click', start);
-  $('stop').addEventListener('click', stop);
+  function audioHealthy() {
+    return ctx && ctx.state === 'running' && stream &&
+      stream.getAudioTracks().every(t => t.readyState === 'live');
+  }
 
+  // ---------- Red (MQTT) ----------
+  let client = null;
+  const players = {}; // ch -> {id, name, hp, off, t}
+  const warned = {};  // ids ya avisados por canal duplicado
+  const topic = s => `vampfest-v1/${room}/${s}`;
+
+  function connectNet() {
+    client = mqtt.connect(BROKER, {
+      clientId: 'vf_' + saved.id + '_' + Math.random().toString(36).slice(2, 6),
+      keepalive: 10,
+      reconnectPeriod: 2000,
+      clean: true,
+      will: { topic: topic('p/' + myCh), payload: JSON.stringify({ id: saved.id, name: myName, off: true }), retain: true, qos: 0 }
+    });
+    client.on('connect', () => {
+      setNet(true);
+      client.subscribe([topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh)]);
+      publishPresence();
+    });
+    client.on('reconnect', () => setNet(false, 'Reconectando…'));
+    client.on('offline', () => setNet(false, 'Sin conexión'));
+    client.on('error', () => setNet(false, 'Error de conexión'));
+    client.on('message', onMessage);
+  }
+
+  function disconnectNet() {
+    if (!client) return;
+    try {
+      client.publish(topic('p/' + myCh), JSON.stringify({ id: saved.id, name: myName, off: true }), { retain: true });
+      client.end(false);
+    } catch (_) {}
+    client = null;
+    for (const k in players) delete players[k];
+  }
+
+  function setNet(on, txt) {
+    $('net').className = on ? 'on' : 'off';
+    $('net').textContent = on ? 'Conectado a la sala «' + room + '»' : (txt || 'Sin conexión');
+  }
+
+  function publishPresence() {
+    if (!client || !client.connected || !playing) return;
+    client.publish(topic('p/' + myCh),
+      JSON.stringify({ id: saved.id, name: myName, hp: saved.hp, t: Date.now() }), { retain: true });
+  }
+  setInterval(() => { if (document.visibilityState === 'visible') publishPresence(); }, PRESENCE_MS);
+
+  function onMessage(t, payload) {
+    let d;
+    try { d = JSON.parse(payload.toString()); } catch (_) { return; }
+    const parts = t.split('/');
+    const kind = parts[2], ch = +parts[3];
+
+    if (kind === 'p') {
+      players[ch] = d;
+      if (ch === myCh && d.id !== saved.id && !d.off && !warned[d.id]) {
+        warned[d.id] = true;
+        toast(`⚠️ ${d.name || 'Otro jugador'} también usa el canal ${ch}. Elijan canales distintos.`);
+      }
+      renderPlayers();
+    } else if (kind === 'bite' && ch === myCh) {
+      if (d.id === saved.id || !playing) return;
+      const dmg = Math.min(BITE, saved.hp);
+      if (dmg > 0) {
+        setHp(saved.hp - dmg);
+        toast(`🩸 ¡Te mordieron! −${dmg} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+        vibrate([200, 100, 200]);
+        document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt');
+      }
+      client.publish(topic('drain/' + d.from), JSON.stringify({ toId: d.id, amount: dmg, victim: myName }));
+    } else if (kind === 'drain' && ch === myCh) {
+      if (d.toId !== saved.id) return;
+      if (d.amount > 0) {
+        setHp(saved.hp + d.amount);
+        toast(`🧛 Le succionaste ${d.amount} HP a ${d.victim || 'alguien'}`);
+        vibrate(80);
+      } else {
+        toast(`${d.victim || 'Ese jugador'} ya no tiene HP`);
+      }
+    }
+  }
+
+  const nameOf = ch => (players[ch] && players[ch].name) || 'Canal ' + ch;
+  // Conectado a la sala: solo cuentan los canales con un jugador presente y vivo.
+  // Sin conexión: cualquier canal detectado vale (solo para ver la detección).
+  const isAlive = ch => {
+    const p = players[ch];
+    if (!client || !client.connected) return !p || (!p.off && p.hp > 0);
+    return !!p && !p.off && p.hp > 0;
+  };
+
+  // ---------- Morder ----------
+  let cooldownUntil = 0, target = 0;
+
+  function currentTargets() {
+    const list = [];
+    for (let ch = 1; ch <= N; ch++) if (ch !== myCh && detected[ch] && isAlive(ch)) list.push(ch);
+    return list.sort((a, b) => score[b] - score[a]);
+  }
+
+  $('bite').addEventListener('click', () => {
+    if (!target || Date.now() < cooldownUntil || !(saved.hp > 0)) return;
+    if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
+    client.publish(topic('bite/' + target), JSON.stringify({ from: myCh, id: saved.id, name: myName }));
+    cooldownUntil = Date.now() + COOLDOWN_MS;
+    vibrate(40);
+    renderBite();
+  });
+
+  function renderBite() {
+    const btn = $('bite'), sub = $('biteSub');
+    const wait = cooldownUntil - Date.now();
+    if (!(saved.hp > 0)) { btn.disabled = true; sub.textContent = 'Estás muerto'; return; }
+    if (wait > 0) { btn.disabled = true; sub.textContent = `Recargando… ${Math.ceil(wait / 1000)} s`; return; }
+    if (!target) { btn.disabled = true; sub.textContent = 'Nadie cerca'; return; }
+    btn.disabled = false;
+    sub.textContent = 'a ' + nameOf(target);
+  }
+
+  // ---------- Detección ----------
   function median(arr) {
     const a = arr.slice().sort((x, y) => x - y);
     return a.length ? a[Math.floor(a.length / 2)] : -130;
   }
 
-  let frame = 0;
+  let frame = 0, lastFloor = -130;
   function loop() {
     raf = requestAnimationFrame(loop);
+    if (!analyser) return;
     analyser.getFloatFrequencyData(buf);
     const binHz = ctx.sampleRate / analyser.fftSize;
     const bin = f => Math.round(f / binHz);
 
-    // Piso de ruido: mediana de la banda, excluyendo los canales
     const lo = bin(base - 400), hi = Math.min(buf.length - 1, bin(freqOf(N) + 400));
     const chanBins = [];
     for (let ch = 1; ch <= N; ch++) chanBins.push(bin(freqOf(ch)));
@@ -258,7 +493,7 @@
       if (chanBins.some(c => Math.abs(c - b) <= 6)) continue;
       if (isFinite(buf[b])) noise.push(buf[b]);
     }
-    const floor = median(noise);
+    const floor = lastFloor = median(noise);
 
     for (let ch = 1; ch <= N; ch++) {
       const c = bin(freqOf(ch));
@@ -270,8 +505,8 @@
       else if (detected[ch] && score[ch] < OFF_DB) detected[ch] = false;
     }
 
-    if (frame++ % 6 === 0) render(floor);
-    draw(floor);
+    if (frame++ % 6 === 0) render();
+    if ($('debug').open && !pocketOn) draw(floor);
   }
 
   function closeness(s) {
@@ -280,60 +515,78 @@
     return ['lejos', ''];
   }
 
-  function render(floor) {
-    for (let ch = 1; ch <= N; ch++) {
-      const r = rows[ch];
-      const s = score[ch];
-      r.classList.toggle('on', detected[ch] && ch !== myCh);
-      r.querySelector('i').style.width = Math.min(100, s / 40 * 100) + '%';
-      r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + ' dB';
-    }
+  function render() {
+    const list = currentTargets();
+    target = list[0] || 0;
+    renderBite();
+    if (pocketOn) return;
 
-    const others = [];
-    for (let ch = 1; ch <= N; ch++) if (ch !== myCh && detected[ch]) others.push(ch);
-    others.sort((a, b) => score[b] - score[a]);
     const ol = $('nearest');
-    if (!others.length) {
+    if (!list.length) {
       ol.innerHTML = '<li class="empty">Nadie detectado todavía…</li>';
     } else {
-      ol.innerHTML = others.slice(0, 3).map(ch => {
+      ol.innerHTML = list.slice(0, 3).map((ch, i) => {
         const [txt, cls] = closeness(score[ch]);
-        return `<li><span>🧛 Canal ${ch}</span><span class="tag ${cls}">${txt} · ${score[ch].toFixed(0)} dB</span></li>`;
+        const p = players[ch];
+        const hpTxt = p && p.hp != null ? ` · ${p.hp} HP` : '';
+        return `<li class="${i === 0 ? 'target' : ''}"><span>🧛 ${esc(nameOf(ch))}${hpTxt}</span><span class="tag ${cls}">${txt}</span></li>`;
       }).join('');
     }
 
-    const self = score[myCh];
-    let msg;
-    if (!$('emit2').checked) msg = 'No estás emitiendo: solo escuchás.';
-    else if (self > 25) msg = `✅ Tu micrófono capta tu propio tono (${self.toFixed(0)} dB): tu celular emite y escucha esta banda.`;
-    else if (self > 10) msg = `⚠️ Tu propio tono se capta débil (${self.toFixed(0)} dB). Subí el volumen o probá la banda de 17 kHz.`;
-    else msg = `❌ Tu micrófono no capta tu propio tono (${self.toFixed(0)} dB). Puede que tu celular no emita o no capte esta banda.`;
-    $('selfcheck').textContent = msg + ` · Ruido de fondo: ${isFinite(floor) ? floor.toFixed(0) : '—'} dB`;
+    if ($('debug').open) {
+      for (let ch = 1; ch <= N; ch++) {
+        const r = rows[ch], s = score[ch];
+        r.classList.toggle('self', ch === myCh);
+        r.classList.toggle('on', detected[ch] && ch !== myCh);
+        r.querySelector('i').style.width = Math.min(100, s / 40 * 100) + '%';
+        r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + ' dB';
+      }
+      const self = score[myCh];
+      let msg;
+      if (!$('emit').checked) msg = 'No estás emitiendo: solo escuchás.';
+      else if (!(saved.hp > 0)) msg = 'Estás muerto: tu tono está apagado.';
+      else if (self > 25) msg = `✅ Tu micrófono capta tu propio tono (${self.toFixed(0)} dB).`;
+      else if (self > 10) msg = `⚠️ Tu propio tono se capta débil (${self.toFixed(0)} dB).`;
+      else msg = `❌ Tu micrófono no capta tu propio tono (${self.toFixed(0)} dB).`;
+      $('selfcheck').textContent = msg + ` · Ruido de fondo: ${lastFloor.toFixed(0)} dB`;
+    }
+  }
+
+  function renderPlayers() {
+    const ol = $('players');
+    const chs = Object.keys(players).map(Number).filter(ch => players[ch] && (players[ch].name || !players[ch].off)).sort((a, b) => a - b);
+    if (!chs.length) { ol.innerHTML = '<li class="empty">Nadie más en la sala</li>'; return; }
+    ol.innerHTML = chs.map(ch => {
+      const p = players[ch];
+      const me = ch === myCh && p.id === saved.id;
+      let tag;
+      if (p.off) tag = '<span class="tag grey">⚰️ en el ataúd</span>';
+      else if (!(p.hp > 0)) tag = '<span class="tag grey">☠️ muerto</span>';
+      else tag = `<span class="tag">${p.hp} HP</span>`;
+      return `<li><span>${me ? '⭐ ' : ''}${esc(p.name || 'Canal ' + ch)} <small style="color:var(--muted)">· canal ${ch}</small></span>${tag}</li>`;
+    }).join('');
   }
 
   function draw(floor) {
     const cv = $('spec');
     const dpr = window.devicePixelRatio || 1;
     const W = cv.clientWidth * dpr, H = cv.clientHeight * dpr;
+    if (!W || !H) return;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const g = cv.getContext('2d');
     g.clearRect(0, 0, W, H);
-
     const binHz = ctx.sampleRate / analyser.fftSize;
     const fLo = base - 500, fHi = freqOf(N) + 500;
     const x = f => (f - fLo) / (fHi - fLo) * W;
     const y = db => H - (Math.max(-130, Math.min(-10, db)) + 130) / 120 * H;
-
     for (let ch = 1; ch <= N; ch++) {
       g.fillStyle = ch === myCh ? 'rgba(150,150,150,.25)' : (detected[ch] ? 'rgba(224,48,58,.35)' : 'rgba(224,48,58,.10)');
       g.fillRect(x(freqOf(ch)) - 3 * dpr, 0, 6 * dpr, H);
     }
-    if (isFinite(floor)) {
-      g.strokeStyle = 'rgba(255,255,255,.25)';
-      g.setLineDash([4 * dpr, 4 * dpr]);
-      g.beginPath(); g.moveTo(0, y(floor)); g.lineTo(W, y(floor)); g.stroke();
-      g.setLineDash([]);
-    }
+    g.strokeStyle = 'rgba(255,255,255,.25)';
+    g.setLineDash([4 * dpr, 4 * dpr]);
+    g.beginPath(); g.moveTo(0, y(floor)); g.lineTo(W, y(floor)); g.stroke();
+    g.setLineDash([]);
     g.strokeStyle = '#f3e6e4';
     g.lineWidth = 1.5 * dpr;
     g.beginPath();
@@ -344,6 +597,108 @@
     }
     g.stroke();
   }
+
+  // ---------- Modo bolsillo ----------
+  let pocketOn = false, holdTimer;
+  function setPocket(on) {
+    pocketOn = on;
+    $('pocket').hidden = !on;
+    if (on) {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      requestWakeLock();
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+  $('pocketBtn').addEventListener('click', () => setPocket(true));
+  const pk = $('pocket');
+  pk.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => { setPocket(false); vibrate(60); }, 1500);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => pk.addEventListener(ev, () => clearTimeout(holdTimer)));
+  pk.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- Volver de segundo plano ----------
+  document.addEventListener('visibilitychange', async () => {
+    if (!playing) return;
+    if (document.visibilityState === 'hidden') {
+      saved.ts = Date.now(); save();
+      return;
+    }
+    applyCoffin();
+    requestWakeLock();
+    if (client && !client.connected) client.reconnect();
+    publishPresence();
+    if (ctx) { try { await ctx.resume(); } catch (_) {} }
+    if (!audioHealthy()) $('resume').hidden = false;
+  });
+
+  $('resumeBtn').addEventListener('click', async () => {
+    $('resume').hidden = true;
+    try {
+      stopAudio();
+      await startAudio();
+    } catch (e) {
+      showError('No se pudo reactivar el audio: ' + (e && e.message ? e.message : e));
+    }
+  });
+
+  // ---------- Entrar / salir ----------
+  async function start() {
+    showError('');
+    myName = $('name').value.trim();
+    if (!myName) { showError('Poné tu nombre para entrar.'); $('name').focus(); return; }
+    room = ($('room').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'fiesta');
+    $('room').value = room;
+    myCh = +$('channel').value;
+    base = +$('band').value;
+
+    const sameGame = saved.room === room && saved.ch === myCh && typeof saved.hp === 'number';
+    Object.assign(saved, { name: myName, room, ch: myCh, band: base });
+    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); }
+    save();
+
+    try {
+      await startAudio();
+    } catch (e) {
+      stopAudio();
+      showError('No se pudo iniciar el audio: ' + (e && e.message ? e.message : e) + '. Revisá que hayas dado permiso al micrófono.');
+      return;
+    }
+
+    playing = true;
+    if (sameGame) applyCoffin(); else { saved.ts = Date.now(); save(); }
+    $('meName').textContent = myName;
+    $('meInfo').textContent = `Canal ${myCh} · ${(freqOf(myCh) / 1000).toFixed(1)} kHz`;
+    renderHp();
+    renderPlayers();
+    $('setup').hidden = true;
+    $('run').hidden = false;
+    requestWakeLock();
+
+    if (window.mqtt) connectNet();
+    else setNet(false, 'No se pudo cargar la conexión (MQTT)');
+  }
+
+  function leave() {
+    playing = false;
+    saved.ts = Date.now(); save();
+    disconnectNet();
+    stopAudio();
+    setPocket(false);
+    wakeLock && wakeLock.release().catch(() => {});
+    wakeLock = null;
+    $('run').hidden = true;
+    $('setup').hidden = false;
+  }
+
+  $('start').addEventListener('click', start);
+  $('leave').addEventListener('click', leave);
+  $('reset').addEventListener('click', () => { setHp(HP_START); toast('HP reiniciado a 100'); });
+  setInterval(() => { if (playing) renderBite(); }, 500);
 })();
 </script>
 </body>

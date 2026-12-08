@@ -6,9 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 VampFest: juego de fiesta donde los jugadores se succionan HP por cercanía (ver `README.md`).
 
-Fase actual: prueba de proximidad por ultrasonido. Es una sola página estática (`index.html`, HTML + JS sin dependencias ni build) que usa Web Audio API: emite un tono por canal (18–20 kHz) y detecta los de otros celulares con FFT del micrófono. Se publica con GitHub Pages desde `main` (raíz): https://pabloforconi.github.io/vampfest/
+Fase actual: prueba jugable para hasta 8 jugadores. Es una sola página estática (`index.html`, HTML + JS sin build) que se publica con GitHub Pages desde `main` (raíz): https://pabloforconi.github.io/vampfest/
 
-- No hay build, lint ni tests. El micrófono exige HTTPS (o `localhost`), así que en el celular se prueba desde GitHub Pages.
+- Proximidad: Web Audio API. Cada canal (1–8) emite un tono fijo (bandas de 17, 18 o 19 kHz, 300 Hz entre canales) y se detectan los demás con FFT del micrófono.
+- Red: MQTT sobre WebSocket contra el broker público `wss://broker.hivemq.com:8884/mqtt`, con `mqtt.js` desde unpkg (versión fijada). Tópicos `vampfest-v1/<sala>/p/<canal>` (presencia retenida + LWT para "ataúd"), `bite/<canal>` y `drain/<canal>`. Cada celular es dueño de su HP (guardado en `localStorage`); no hay servidor propio.
+- No hay build, lint ni tests. El micrófono exige HTTPS (o `localhost`). Para probar en una PC sin dos celulares: servir la carpeta con `python -m http.server`, abrir `127.0.0.1` y `localhost` (orígenes distintos = `localStorage` distinto) y reemplazar `navigator.mediaDevices.getUserMedia` por un oscilador en la frecuencia del otro canal.
 
 ## Git / GitHub
 

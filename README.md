@@ -2,29 +2,39 @@
 
 Juego de fiesta: cada jugador tiene una barra de HP y puede succionar el HP de las personas que tiene cerca. Gana quien sobreviva a la noche con más HP o quede último con vida.
 
-## Estado actual: prueba de proximidad por ultrasonido
-
-Antes de construir el juego, esta página prueba si los celulares pueden detectarse entre sí por **ultrasonido** desde el navegador (sin instalar nada).
-
 **Link:** https://pabloforconi.github.io/vampfest/
 
-### Cómo probar
+## Estado actual: prueba jugable (hasta 8 jugadores)
+
+Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin instalar nada, y se comunican por internet para pasarse el HP.
+
+### Cómo jugar la prueba
 
 1. Abrí el link en 2 o más celulares (Chrome en Android, Safari en iPhone).
-2. Elegí un **canal distinto** en cada uno y la **misma banda** en todos.
-3. Subí el volumen al máximo, sin auriculares, y tocá **Empezar** (aceptá el permiso de micrófono).
-4. Mirá "Más cercanos" y las barras de cada canal mientras acercás y alejás los celulares.
+2. Poné tu nombre, la **misma sala** en todos, un **canal distinto** en cada uno y la **misma banda** en todos.
+3. Subí el volumen al máximo, sin auriculares, y tocá **Entrar a la sala** (aceptá el permiso de micrófono).
+4. Arriba ves tu barra de HP. Cuando alguien está cerca aparece en **Más cercanos**: el botón **🩸 Succionar** le saca HP al más cercano y te lo suma a vos.
 
-### Qué conviene probar
+### Reglas actuales
 
-- Si cada celular capta **su propio tono** (aparece un ✅ arriba).
-- A qué distancia deja de detectar a los otros.
-- Si la intensidad (dB) sube al acercarse y sirve para ordenar quién está más cerca.
-- Con el celular en el bolsillo.
-- **Con música fuerte** de fondo.
-- Repetir todo en las tres bandas: 17 kHz (más compatible, algo audible), 18 kHz (recomendada) y 19 kHz (más inaudible, puede que algunos celulares no la emitan o no la capten).
-- Preguntar a la persona más joven del grupo si oye algún pitido en cada banda.
+| Regla | Valor |
+|---|---|
+| HP inicial | 100 |
+| Mordida | succiona 10 HP al más cercano |
+| Espera entre mordidas | 5 s |
+| Muerto (0 HP) | no puede morder y deja de emitir su tono |
+| **Ataúd** (pantalla apagada, app en segundo plano o fuera de la sala) | −1 HP cada 5 s; los demás te ven "en el ataúd" y no te pueden morder |
+
+### Modo bolsillo
+
+El botón **🌑 Modo bolsillo** pone la pantalla totalmente negra sin bloquear el celular, para poder guardarlo en el bolsillo sin caer en el ataúd. Los toques no hacen nada; para salir hay que **mantener apretado 1,5 s**. Si te muerden, el celular vibra (en Android).
+
+### Detalles técnicos
+
+En **Detalles técnicos** (abajo de todo) están las barras de cada canal, el espectro de audio, el control del tono y un botón para reiniciar tu HP.
 
 ### Cómo funciona
 
-Cada celular emite un tono puro en la frecuencia de su canal (18.0, 18.3, 18.6 … 20.1 kHz) y analiza el micrófono con una FFT. Si encuentra un pico en la frecuencia de otro canal, por encima del ruido de fondo, lo marca como detectado.
+- **Proximidad:** cada celular emite un tono puro en la frecuencia de su canal (por ejemplo 18.0, 18.3, 18.6 … 20.1 kHz) y analiza el micrófono con una FFT. Si encuentra un pico en la frecuencia de otro canal, por encima del ruido de fondo, lo marca como cercano.
+- **Red:** los celulares intercambian presencia, mordidas y HP por un broker MQTT público (HiveMQ, sin cuenta). Es suficiente para probar, pero cualquiera que conozca el nombre de la sala puede ver los mensajes.
+- **HP:** cada celular guarda su propio HP en el navegador. Si volvés a entrar con la misma sala y canal, seguís con tu HP (menos el tiempo que estuviste en el ataúd).
