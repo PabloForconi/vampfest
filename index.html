@@ -107,20 +107,22 @@
   canvas { width: 100%; height: 160px; display: block; background: var(--bg); border-radius: 10px; margin-top: 8px; }
   #info, #selfcheck { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
 
-  /* Cartas: el arte es un solo atlas de 3x2; los textos van encima como texto real */
+  /* Cartas: una imagen por carta y una sola placa para todas; los textos van encima como texto real */
   #hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin-bottom: 14px; }
   #hand button { padding: 0; background: none; border-radius: 8px; transition: transform .1s; }
   #hand button:active { transform: scale(.95); }
   #hand button.off .vc { filter: grayscale(.8) brightness(.6); }
   .vc {
-    display: block; position: relative; width: 100%; aspect-ratio: 424 / 507; container-type: inline-size;
-    background: url(img/cards.webp) var(--x) var(--y) / 300% 200% no-repeat;
+    display: block; position: relative; width: 100%; aspect-ratio: 416 / 493; container-type: inline-size;
     font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #ffe9c9;
   }
+  .vc img { position: absolute; display: block; }
+  .vc .vc-art { top: 0; left: 7.7%; width: 84.6%; height: 79.5%; }
+  .vc .vc-plate { bottom: 0; left: 0; width: 100%; height: 20.1%; }
   .vc span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; line-height: 1; white-space: nowrap; }
-  .vc .vc-name { top: 56.7%; color: #2b1208; font-size: 7.7cqw; }
-  .vc .vc-cost { top: 67.7%; font-size: 8.6cqw; }
-  .vc .vc-fx { top: 87.6%; font-size: 9.6cqw; }
+  .vc .vc-name { top: 57.7%; color: #2b1208; font-size: 7.7cqw; }
+  .vc .vc-cost { top: 69%; font-size: 8.6cqw; }
+  .vc .vc-fx { top: 90%; font-size: 9.6cqw; }
   #sheet {
     position: fixed; inset: 0; z-index: 15; background: rgba(8,2,3,.95);
     display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
@@ -283,7 +285,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.9',             // subirla en cada publicación
+    VERSION: 'v0.10',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -292,7 +294,7 @@
     HUNGER_MS_PER_HP: 30000,     // hambre: −1 HP cada 30 s (pantalla prendida)
     COFFIN_MS_PER_HP: 5000,      // ataúd: −1 HP cada 5 s (pantalla apagada / fuera)
 
-    // Cartas: se pagan con HP propio. El orden es el del atlas img/cards.webp (3 x 2).
+    // Cartas: se pagan con HP propio. El dibujo es img/cards/<id>.webp.
     // dmg = daño al más cercano · blocks = escudo propio contra 'bite' (mordidas) o 'card' (cartas)
     CARDS: [
       { id: 'poison', name: 'Veneno',        cost: 15, dmg: 25 },
@@ -722,16 +724,16 @@
   const shieldLeft = kind => Math.max(0, ((saved.shields && saved.shields[kind]) || 0) - Date.now());
   const cardWait = () => Math.max(0, Math.min(CONFIG.CARD_COOLDOWN_MS, (saved.cardAt || 0) + CONFIG.CARD_COOLDOWN_MS - Date.now()));
   const cardFx = c => c.dmg ? c.dmg + ' de daño' : (c.blocks === 'bite' ? 'Frena mordidas' : 'Frena cartas');
-  const cardHtml = (c, i) => `<div class="vc" style="--x:${(i % 3) * 50}%;--y:${Math.floor(i / 3) * 100}%">
+  const cardHtml = c => `<div class="vc"><img class="vc-art" src="img/cards/${c.id}.webp" alt=""><img class="vc-plate" src="img/cards/plate.webp" alt="">
     <span class="vc-name">${c.name}</span><span class="vc-cost">🩸 ${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
-  const handEls = CONFIG.CARDS.map((c, i) => {
+  const handEls = CONFIG.CARDS.map(c => {
     const b = document.createElement('button');
     b.setAttribute('aria-label', `${c.name}: cuesta ${c.cost} HP, ${cardFx(c)}`);
-    b.innerHTML = cardHtml(c, i);
+    b.innerHTML = cardHtml(c);
     b.addEventListener('click', () => {
       openCard = c;
-      $('sheetCard').innerHTML = cardHtml(c, i);
+      $('sheetCard').innerHTML = cardHtml(c);
       $('sheetText').textContent = c.dmg
         ? `Pagás ${c.cost} HP y le sacás ${c.dmg} HP al jugador más cercano. No te los quedás.`
         : `Pagás ${c.cost} HP y durante ${mmss(CONFIG.SHIELD_MS)} ${c.blocks === 'bite' ? 'nadie te puede morder' : 'no te afectan las cartas de otros'}.`;
