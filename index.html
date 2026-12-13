@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#140709">
-<title>VampFest · Prueba</title>
+<title>Bite Me! · Prueba</title>
+<link rel="preload" as="image" href="img/logo.webp" type="image/webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="VampFest">
+<meta name="apple-mobile-web-app-title" content="Bite Me!">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root {
@@ -39,9 +40,13 @@
     padding: max(16px, env(safe-area-inset-top)) 16px 32px;
   }
   main { max-width: 520px; margin: 0 auto; }
-  header { text-align: center; margin: 8px 0 20px; }
-  h1 { margin: 0; font-size: 2rem; letter-spacing: .02em; }
-  h1 span { color: var(--blood); }
+  header { text-align: center; margin: 0 0 16px; }
+  h1 { margin: 0; font-size: 2rem; }
+  h1 img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
+  /* Jugando, el logo va chico para dejarle lugar al juego */
+  body.playing h1 img { max-width: 190px; }
+  body.playing header { margin-bottom: 10px; }
+  body.playing header p { display: none; }
   header p { margin: 4px 0 0; color: var(--muted); }
   h2 { font-size: .85rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
@@ -131,7 +136,7 @@
 <body>
 <main>
   <header>
-    <h1>🧛 Vamp<span>Fest</span></h1>
+    <h1><img src="img/logo.webp" alt="Bite Me!" width="1080" height="501"></h1>
     <p>Prueba de juego por ultrasonido</p>
   </header>
 
@@ -239,7 +244,8 @@
   // CONFIGURACIÓN: todos los números del juego están acá.
   // =====================================================================
   const CONFIG = {
-    VERSION: 'v0.7',             // subirla en cada publicación
+    NAME: 'Bite Me!',
+    VERSION: 'v0.8',             // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -826,7 +832,6 @@
   setInterval(() => { if (playing) renderBite(); }, 500);
 
   // ---------- Versión ----------
-  $('version').textContent = 'VampFest ' + CONFIG.VERSION;
 
   // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------
   // También con ?debug en la URL. La elección queda guardada en el celular.
@@ -835,7 +840,7 @@
     $('debugCard').hidden = !on;
     $('debug').open = on;
     $('version').classList.toggle('debug', on);
-    $('version').textContent = 'VampFest ' + CONFIG.VERSION + (on ? ' · detalles técnicos' : '');
+    $('version').textContent = CONFIG.NAME + ' ' + CONFIG.VERSION + (on ? ' · detalles técnicos' : '');
   }
   if (new URLSearchParams(location.search).has('debug')) saved.debug = true;
   setDebug(!!saved.debug);

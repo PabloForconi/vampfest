@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-VampFest: juego de fiesta donde los jugadores se succionan HP por cercanía (ver `README.md`).
+Bite Me! (nombre visible y logo; el proyecto y el repo se llaman VampFest): juego de fiesta donde los jugadores se succionan HP por cercanía (ver `README.md`).
 
 Fase actual: prueba jugable para hasta 8 jugadores. Es una sola página estática (`index.html`, HTML + JS sin build) que se publica con GitHub Pages desde `main` (raíz): https://pabloforconi.github.io/vampfest/
 
@@ -12,6 +12,7 @@ Fase actual: prueba jugable para hasta 8 jugadores. Es una sola página estátic
 - Red: MQTT sobre WebSocket contra el broker público `wss://broker.hivemq.com:8884/mqtt`, con `mqtt.js` desde unpkg (versión fijada). Tópicos `vampfest-v1/<sala>/p/<canal>` (presencia retenida + LWT para "ataúd"), `bite/<canal>` y `drain/<canal>`. Cada celular es dueño de su HP (guardado en `localStorage`); no hay servidor propio.
 - Todos los números del juego (HP, mordida, espera, hambre, ataúd, eventos con hora, detección, red) están en el objeto `CONFIG` al principio del script. `CONFIG.VERSION` se muestra en pantalla: subirla en cada publicación.
 - Instalable: `manifest.webmanifest` + `icons/` (PNG generados por código; arte provisorio). Sin service worker a propósito, para que nunca se quede una versión vieja en caché.
+- Arte: los originales van en `material/` (solo en la PC, ignorado por git porque el repo es público y pesan ~2 MB cada uno). Lo que usa el juego se exporta liviano (WebP) a `img/`.
 - No hay build, lint ni tests. El micrófono exige HTTPS (o `localhost`). Para probar en una PC sin dos celulares: servir la carpeta con `python -m http.server`, abrir `127.0.0.1` y `localhost` (orígenes distintos = `localStorage` distinto) y reemplazar `navigator.mediaDevices.getUserMedia` por un oscilador en la frecuencia del otro canal.
 
 ## Git / GitHub

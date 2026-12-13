@@ -1,4 +1,8 @@
-# 🧛 VampFest
+# 🧛 Bite Me!
+
+![Bite Me!](img/logo.webp)
+
+(Nombre del proyecto y del repositorio: VampFest.)
 
 Juego de fiesta: cada jugador tiene una barra de HP y puede succionar el HP de las personas que tiene cerca. Gana quien sobreviva a la noche con más HP o quede último con vida.
 
@@ -37,7 +41,7 @@ En Android aparece un botón **📲 Agregar a la pantalla de inicio** en la pant
 
 ### Versión
 
-Abajo de todo se ve la versión (por ejemplo `VampFest v0.4`). Si no coincide con la última publicada, recargá la página.
+Abajo de todo se ve la versión (por ejemplo `Bite Me! v0.8`). Si no coincide con la última publicada, recargá la página.
 
 ### Modo bolsillo
 
