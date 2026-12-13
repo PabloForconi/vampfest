@@ -88,7 +88,7 @@
     width: 100%; border: 0; padding: 16px; background: none;
     font: 600 1.25rem/1.3 var(--serif); color: #f6ebdd; cursor: pointer;
   }
-  #start, #bite, #useCard, #resumeBtn { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
+  #start, #bite, #useCard, #resumeBtn, #askYes { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
   #start:active, #bite:active:enabled, #useCard:active:enabled { filter: brightness(1.2); }
   #bite:disabled, #useCard:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
   button.secondary { background: rgba(11,11,11,.88); border: 1px solid var(--line2); border-radius: 14px; color: #ddd2c6; font-size: 1.05rem; font-weight: 500; padding: 12px 8px; }
@@ -174,7 +174,16 @@
     display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
     padding: 16px 16px max(12px, env(safe-area-inset-bottom)); text-align: center;
   }
-  #sheet[hidden] { display: none; }
+  #sheet[hidden], #ask[hidden] { display: none; }
+  #ask {
+    position: fixed; inset: 0; z-index: 35; background: rgba(5,4,4,.9);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  #ask .card { width: 100%; max-width: 400px; margin: 0; text-align: center; }
+  #ask p { margin: 4px 0 18px; }
+  #askNo { margin-bottom: 10px; }
+  .drop { width: 44px; height: 44px; margin: -8px -10px -8px 4px; padding: 0; color: var(--muted); font-size: 1.1rem; flex: none; }
+  .end { display: flex; align-items: center; flex: none; }
   #sheet > * { max-width: 520px; }
   #sheetCard { width: min(270px, 70vw, 40vh); margin: auto; }
   #sheetText { margin: 12px 0 16px; }
@@ -287,6 +296,7 @@
     <div class="btns">
       <button id="pocketBtn" class="secondary">🌑 Modo bolsillo</button>
       <button id="leave" class="secondary">Salir</button>
+      <button id="newGame" class="secondary" style="grid-column:1/-1">Partida nueva</button>
     </div>
 
     <div class="card" id="debugCard" hidden>
@@ -318,6 +328,14 @@
   <button id="useCard"></button>
 </div>
 
+<div id="ask" hidden role="dialog" aria-modal="true">
+  <div class="card main">
+    <p id="askText"></p>
+    <button id="askNo" class="secondary">Cancelar</button>
+    <button id="askYes"></button>
+  </div>
+</div>
+
 <div id="pocket" hidden>
   <p id="pocketHp"></p>
   <p class="hold">Mantené apretado para salir</p>
@@ -336,7 +354,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.13',            // subirla en cada publicación
+    VERSION: 'v0.14',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -380,6 +398,7 @@
 
     // Red
     PRESENCE_MS: 4000,
+    GONE_MS: 600000,             // en el ataúd más de 10 min: se lo quita de la lista
     REPLY_MS: 10000,             // cuánto se espera la respuesta de la víctima
     HP_MAX_NET: 9999,            // tope de HP creíble en un mensaje
     BROKER: 'wss://broker.hivemq.com:8884/mqtt',
@@ -532,6 +551,7 @@
     saved.ts = now;
     save();
     renderEvent(now);
+    dropGone(now);
   }, 1000);
 
   // ---------- Audio ----------
@@ -623,7 +643,8 @@
     });
     client.on('connect', () => {
       setNet(true);
-      client.subscribe([topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh)]);
+      if (fresh === 1) fresh = Date.now();
+      client.subscribe([topic('game/0'), topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh)]);
       publishPresence();
     });
     client.on('reconnect', () => setNet(false, 'Reconectando…'));
@@ -635,7 +656,7 @@
   function disconnectNet() {
     if (!client) return;
     try {
-      client.publish(topic('p/' + myCh), JSON.stringify({ id: saved.id, name: myName, off: true }), { retain: true });
+      client.publish(topic('p/' + myCh), '', { retain: true }); // salir a propósito: se borra de la sala
       client.end(false);
     } catch (_) {}
     client = null;
@@ -683,18 +704,73 @@
     return i < 0 ? null : pending[kind].splice(i, 1)[0];
   }
 
-  function onMessage(t, payload) {
+  // ---------- Quitar jugadores de la lista ----------
+  // Un mensaje retenido vacío borra al jugador del broker, o sea, para todos.
+  // Si vuelve, reaparece solo: su HP vive en su celular.
+  function dropPlayer(ch) {
+    if (!client || !client.connected || !players[ch] || !players[ch].off) return;
+    client.publish(topic('p/' + ch), '', { retain: true });
+    delete players[ch];
+    renderPlayers();
+  }
+  function dropGone(now) {
+    for (const ch in players) if (players[ch].off && now - players[ch].offAt > CONFIG.GONE_MS) dropPlayer(ch);
+  }
+
+  // ---------- Partida nueva ----------
+  // La sala guarda (retenido) el código de la última partida. El que llega o vuelve con un código viejo arranca de cero.
+  let fresh = 0;       // recién entrado con HP nuevo: adopta la partida en curso sin reiniciarse
+  let lastReset = 0;
+  function onGame(d, retained) {
+    const g = cleanText(d.g, 16);
+    if (!g || g === saved.game) return;
+    const now = Date.now();
+    const adopt = (retained && fresh && now - fresh < 5000) || now - lastReset < 5000; // o dos la tocaron a la vez
+    saved.game = g; fresh = 0;
+    save();
+    if (adopt) return;
+    lastReset = now;
+    resetMe();
+    for (const ch in players) dropPlayer(ch);
+    closeSheet();
+    $('ask').hidden = true;
+    const by = cleanText(d.by, 16);
+    toast('🩸 ¡Partida nueva! ' + (d.id === saved.id ? '' : by ? `La empezó ${by}. ` : '') + `Arrancás con ${HP_START} HP`);
+    vibrate([100, 60, 300]);
+  }
+  function resetMe() {
+    Object.assign(saved, { shields: {}, cardAt: 0, cards: {}, venomed: null, ts: Date.now() });
+    pending.drain = []; pending.hit = [];
+    for (const k in lastFrom) delete lastFrom[k];
+    cooldownUntil = 0; hungerAcc = 0;
+    setHp(HP_START);
+  }
+
+  function onMessage(t, payload, packet) {
     let d;
+    if (!payload.length) {
+      const [, , k, c] = t.split('/');
+      if (k !== 'p' || !isChannel(+c) || !playing) return;
+      if (+c === myCh) publishPresence(); // me borraron, pero acá estoy
+      else { delete players[c]; renderPlayers(); }
+      return;
+    }
     try { d = JSON.parse(payload.toString()); } catch (_) { return; }
     const parts = t.split('/');
     const kind = parts[2], ch = +parts[3];
-    if (!d || typeof d !== 'object' || !isChannel(ch) || !playing) return;
+    if (!d || typeof d !== 'object' || !playing) return;
+    if (kind === 'game') { onGame(d, !!(packet && packet.retain)); return; }
+    if (!isChannel(ch)) return;
 
     if (kind === 'p') {
       const p = { id: cleanText(d.id, 16), name: cleanText(d.name, 16), off: !!d.off };
       p.hp = Number.isFinite(d.hp) ? Math.max(0, Math.min(CONFIG.HP_MAX_NET, Math.round(d.hp))) : 0;
       if (!p.id) return;
+      const old = players[ch];
+      if (p.off) p.offAt = old && old.off && old.id === p.id ? old.offAt : Date.now();
       players[ch] = p;
+      // Si cambió de canal, su lugar viejo no queda como fantasma
+      if (!p.off) for (const c in players) if (+c !== ch && players[c].id === p.id) dropPlayer(c);
       if (ch === myCh && p.id !== saved.id && !p.off && !warned[p.id]) {
         warned[p.id] = true;
         toast(`⚠️ ${p.name || 'Otro jugador'} también usa el canal ${ch}. Elijan canales distintos.`);
@@ -1005,16 +1081,17 @@
   function renderPlayers() {
     const ol = $('players');
     const chs = Object.keys(players).map(Number).filter(ch => players[ch] && (players[ch].name || !players[ch].off)).sort((a, b) => a - b);
-    if (!chs.length) { ol.innerHTML = '<li class="empty">Nadie más en la sala</li>'; return; }
-    ol.innerHTML = chs.map(ch => {
+    const html = !chs.length ? '<li class="empty">Nadie más en la sala</li>' : chs.map(ch => {
       const p = players[ch];
       const me = ch === myCh && p.id === saved.id;
       let tag;
-      if (p.off) tag = '<span class="tag grey">⚰️ en el ataúd</span>';
+      if (p.off) tag = `<span class="end"><span class="tag grey">⚰️ en el ataúd</span><button class="drop" data-ch="${ch}" aria-label="Quitar a ${esc(p.name)}">✕</button></span>`;
       else if (!(p.hp > 0)) tag = '<span class="tag grey">☠️ muerto</span>';
       else tag = `<span class="tag">${p.hp} HP</span>`;
       return `<li><span>${me ? '⭐ ' : ''}${esc(p.name || 'Canal ' + ch)} <small style="color:var(--muted)">· canal ${ch}</small></span>${tag}</li>`;
     }).join('');
+    // Solo si cambió: si no, un toque justo en el redibujado se perdería
+    if (ol.dataset.html !== html) { ol.dataset.html = html; ol.innerHTML = html; }
   }
 
   function draw(floor) {
@@ -1082,6 +1159,8 @@
     requestWakeLock();
     if (client && !client.connected) client.reconnect();
     publishPresence();
+    // Por si empezaron otra partida mientras no estaba
+    if (client && client.connected) client.subscribe(topic('game/0'));
     if (ctx) { try { await ctx.resume(); } catch (_) {} }
     if (!audioHealthy()) $('resume').hidden = false;
   });
@@ -1096,6 +1175,36 @@
     }
   });
 
+  // ---------- Confirmaciones ----------
+  let askFn = null;
+  function ask(text, yes, fn) {
+    $('askText').textContent = text;
+    $('askYes').textContent = yes;
+    askFn = fn;
+    $('ask').hidden = false;
+  }
+  $('askNo').addEventListener('click', () => { $('ask').hidden = true; });
+  $('askYes').addEventListener('click', () => {
+    $('ask').hidden = true;
+    if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
+    askFn();
+  });
+  $('players').addEventListener('click', e => {
+    const b = e.target.closest('.drop');
+    if (!b) return;
+    const ch = +b.dataset.ch, p = players[ch];
+    if (!p) return;
+    ask(`¿Quitar a ${p.name || 'Canal ' + ch} de la lista de todos? Si vuelve a entrar, reaparece con su HP.`, 'Quitar', () => {
+      if (players[ch] && players[ch].id === p.id) dropPlayer(ch);
+    });
+  });
+  $('newGame').addEventListener('click', () => {
+    ask(`¿Empezar una partida nueva? Todos en la sala «${room}» vuelven a ${HP_START} HP y se quita a los que están en el ataúd. No se puede deshacer.`, 'Empezar de cero', () => {
+      const g = Math.random().toString(36).slice(2, 12);
+      client.publish(topic('game/0'), JSON.stringify({ g, id: saved.id, by: myName }), { retain: true }); // yo también me reinicio al recibirlo
+    });
+  });
+
   // ---------- Entrar / salir ----------
   async function start() {
     showError('');
@@ -1108,7 +1217,8 @@
 
     const sameGame = saved.room === room && saved.ch === myCh && typeof saved.hp === 'number';
     Object.assign(saved, { name: myName, room, ch: myCh, band: base });
-    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.shields = {}; saved.cardAt = 0; saved.cards = {}; saved.venomed = null; }
+    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.shields = {}; saved.cardAt = 0; saved.cards = {}; saved.venomed = null; saved.game = ''; }
+    fresh = sameGame ? 0 : 1;
     save();
 
     try {
@@ -1145,6 +1255,7 @@
     stopAudio();
     setPocket(false);
     closeSheet();
+    $('ask').hidden = true;
     wakeLock && wakeLock.release().catch(() => {});
     wakeLock = null;
     $('run').hidden = true;

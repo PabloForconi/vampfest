@@ -56,6 +56,12 @@ Cómo se ven: **a pleno color**, lista. **Blanco y negro con el color subiendo**
 - El crucifijo no evita ni cura el veneno.
 - El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y la luna llena no lo duplica.
 
+### Lista de jugadores y partida nueva
+
+- **Salir** te borra de la lista de todos al instante.
+- El que apagó la pantalla o perdió la conexión queda "en el ataúd" hasta 10 min y después se lo quita solo. También se lo puede quitar a mano con la **✕**. Si vuelve, reaparece con su HP.
+- **Partida nueva** (abajo de todo, la puede tocar cualquiera) pone a todos los de la sala en 100 HP, sin efectos ni recargas, y quita a los que están en el ataúd. El que no estaba se reinicia al volver.
+
 ### Instalar en el celular
 
 En Android aparece un botón **📲 Agregar a la pantalla de inicio** en la pantalla de entrada. En iPhone: **Compartir → Agregar a inicio**. Se abre a pantalla completa, con ícono propio.
