@@ -180,7 +180,7 @@
   .vc .vc-name, .vc .vc-fx { text-transform: uppercase; } /* --fit lo achica si no entra (fitText) */
   .vc .vc-name { top: 57.7%; color: #2b1208; font-size: calc(7.6cqw * var(--fit, 1)); }
   .vc .vc-cost { top: 69%; font-size: 8.8cqw; display: flex; align-items: center; justify-content: center; gap: .28em; }
-  .vc .vc-cost img { position: static; height: .88em; width: auto; }
+  .vc .vc-cost img { position: static; height: .98em; width: auto; }
   .vc .vc-fx { top: 90%; font-size: calc(9.2cqw * var(--fit, 1)); }
   .vc-tall .vc-name { top: 60.7%; }
   .vc-tall .vc-cost { top: 71%; }
@@ -210,6 +210,7 @@
     background: rgba(8,6,6,.97); border: 1px solid #a3202b; color: var(--text); padding: 12px 18px; border-radius: 12px; font-family: var(--serif);
     max-width: 90vw; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20;
   }
+  #toast img { height: 1.15em; width: auto; vertical-align: -.2em; }
   #toast.show { opacity: 1; }
   body.playing #toast { bottom: calc(134px + env(safe-area-inset-bottom)); width: max-content; } /* arriba del botón de succionar */
   /* Golpe: destello rojo desde los bordes, por encima de todo */
@@ -333,7 +334,7 @@
 </main>
 
 <div id="biteBar" hidden>
-  <button id="bite" disabled><img src="img/drop.svg" alt="">Succionar<small id="biteSub">Nadie cerca</small></button>
+  <button id="bite" disabled><img src="img/drop-white.webp" alt="">Succionar<small id="biteSub">Nadie cerca</small></button>
 </div>
 
 <div id="sheet" hidden role="dialog" aria-modal="true">
@@ -369,7 +370,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.19',            // subirla en cada publicación
+    VERSION: 'v0.20',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -459,7 +460,8 @@
 
   let toastTimer;
   function toast(msg) {
-    $('toast').textContent = msg;
+    // La gota del aviso es la nuestra, no el emoji de cada celular
+    $('toast').replaceChildren(...msg.split('🩸').flatMap((t, i) => i ? [Object.assign(new Image(), { src: 'img/drop.webp', alt: '🩸' }), t] : [t]));
     $('toast').classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $('toast').classList.remove('show'), Math.max(3000, msg.length * 70)); // los largos, más tiempo
@@ -1015,7 +1017,7 @@
   const cardFx = c => CARD_TEXT[c.id](c)[0];
   const cardTargets = c => currentTargets().filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
   const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
-    <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop.svg" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
+    <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop-card.webp" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
   // La mano: cartas al azar de cada grupo, en el orden de CONFIG.CARDS. Se reparte al entrar y en cada partida nueva.
   const cardGroups = Object.keys(CONFIG.HAND);
