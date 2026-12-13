@@ -321,9 +321,10 @@
         <input type="text" id="room" maxlength="24" value="fiesta" autocapitalize="none" autocomplete="off">
       </label>
       <button id="start">Entrar a la sala</button>
+      <button id="wipe" class="secondary" style="margin-top:10px">Reiniciar todo</button>
       <p class="hint">
         Subí el volumen del celular al máximo y no uses auriculares ni Bluetooth.
-        Si volvés a entrar a la misma sala, seguís con tu HP.
+        Si volvés a entrar a la misma sala, seguís con tu HP. Con <b>Reiniciar todo</b>, la sala entera arranca de cero.
       </p>
     </div>
     <div class="card" id="install" hidden>
@@ -450,11 +451,11 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.27',            // subirla en cada publicación
+    VERSION: 'v0.28',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
-    BITE: 10,                    // HP que se succiona por mordida
+    BITE: 5,                     // HP que se succiona por mordida
     COOLDOWN_MS: 5000,           // espera entre mordidas
     HUNGER_MS_PER_HP: 30000,     // hambre: −1 HP cada 30 s (pantalla prendida)
     COFFIN_MS_PER_HP: 5000,      // ataúd: −1 HP cada 5 s (pantalla apagada / fuera)
@@ -465,7 +466,7 @@
     //              curse = ms que el otro queda sin poder usar cartas
     // Propias: self = efecto sobre uno mismo, que dura ms: 'bite' frena mordidas, 'card' frena cartas,
     //          'venom' envenena a quien te muerda, 'mirror' devuelve la próxima carta, 'bat' te vuelve indetectable,
-    //          'fang' potencia la próxima mordida. 'cure' es al instante: saca el veneno
+    //          'fang' potencia la próxima mordida y atraviesa el ajo. 'cure' es al instante: saca el veneno
     // cd = recarga propia de cada carta; en las que duran, empieza cuando termina el efecto
     // stage = etapa en la que aparece (ver STAGES_MS). Se muestran en este orden
     // tall = dibujo con los carteles un poco más abajo
@@ -476,15 +477,15 @@
       { id: 'cross',    stage: 0, name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
       { id: 'poison',   stage: 0, name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
       { id: 'antidote', stage: 0, name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, tall: true },
-      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 10, self: 'fang', ms: 60000, cd: 60000, tall: true },
+      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 5,  self: 'fang', ms: 60000, cd: 60000, tall: true },
       { id: 'bat',      stage: 1, name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, tall: true },
       { id: 'chalice',  stage: 1, name: 'Cáliz',         cost: 10, give: 10, cd: 45000, tall: true },
       { id: 'bullet',   stage: 2, name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 },
       { id: 'mirror',   stage: 2, name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, tall: true },
       { id: 'curse',    stage: 2, name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, tall: true }
     ],
-    STAGES_MS: [0, 3 * 60000, 6 * 60000], // cuándo aparece cada etapa, desde que el jugador arranca la partida
-    FANG: { mult: 2, max: 40 },  // colmillo: multiplica la mordida (se suma a la luna), con este tope de HP
+    STAGES_MS: [0, 30000, 60000], // cuándo aparece cada etapa, desde que el jugador arranca la partida
+    FANG: { mult: 2, max: 30 },  // colmillo: multiplica la mordida (se suma a la luna), con este tope de HP
     VENOM: { dmg: 5, everyMs: 10000, times: 5 }, // al envenenado: −5 HP cada 10 s, 5 veces
     CARD_GAP_MS: 5000,           // pausa mínima entre dos cartas distintas (para no tirarlas todas juntas)
 
@@ -840,6 +841,12 @@
       if (c !== client) return;
       setNet(true);
       if (fresh === 1) fresh = Date.now();
+      // Espera a conocer a los de la sala, para poder quitar a los que ya no están
+      if (wipePending) setTimeout(() => {
+        if (!wipePending || !playing || !client || !client.connected) return;
+        wipePending = false;
+        startNewGame();
+      }, 1500);
       client.subscribe([topic('game/0'), topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh), topic('pact/' + myCh)]);
       publishPresence();
     });
@@ -921,6 +928,8 @@
   // La sala guarda (retenido) el código de la última partida. El que llega o vuelve con un código viejo arranca de cero.
   let fresh = 0;       // recién entrado con HP nuevo: adopta la partida en curso sin reiniciarse
   let lastReset = 0;
+  let wipePending = false; // entró con «Reiniciar todo»: falta avisarle a la sala
+  const startNewGame = () => client.publish(topic('game/0'), JSON.stringify({ g: Math.random().toString(36).slice(2, 12), id: saved.id, by: myName }), { retain: true }); // yo también me reinicio al recibirlo
   function onGame(d, retained) {
     const g = cleanText(d.g, 16);
     if (!g || g === saved.game) return;
@@ -995,7 +1004,9 @@
       if (kind === 'bite') {
         if (tooSoon('bite', id, COOLDOWN_MS)) return;
         if (pactWith(id)) { reply('drain', d.from, { toId: id, amount: 0 }); return; }
-        if (shieldLeft('bite') > 0 && !garlicOff() && saved.hp > 0) {
+        const fang = d.fang === true && !tooSoon('fang', id, cardById('fang').cd / MAX_CARD_SPEED);
+        const garlic = shieldLeft('bite') > 0 && !garlicOff();
+        if (garlic && !fang && saved.hp > 0) { // el colmillo lo atraviesa
           toast('🧄 El ajo frenó una mordida');
           vibrate(60);
           reply('drain', d.from, { toId: id, amount: 0, blocked: true });
@@ -1003,12 +1014,11 @@
         }
         // El daño lo calcula la víctima con su propio reloj (luna llena incluida)
         const mult = biteMult();
-        const fang = d.fang === true && !tooSoon('fang', id, cardById('fang').cd / MAX_CARD_SPEED);
         const { dmg, own, note } = splitHurt(biteDmg(mult, fang));
         const venom = shieldLeft('venom') > 0;
         if (dmg > 0) {
           setHp(saved.hp - own);
-          toast(`🩸 ¡Te mordieron! −${own} HP` + note + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          toast(`🩸 ¡Te mordieron! −${own} HP` + note + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (garlic ? ' · atravesó tu ajo' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
           hurt();
         }
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
@@ -1118,7 +1128,7 @@
     if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
     pending.drain.push({ id: (players[target] || {}).id, until: Date.now() + CONFIG.REPLY_MS });
     client.publish(topic('bite/' + target), JSON.stringify({ from: myCh, id: saved.id, fang: shieldLeft('fang') > 0 }));
-    if (shieldLeft('fang')) endEffect('fang'); // se gasta aunque la frenen
+    if (shieldLeft('fang')) endEffect('fang'); // sirve para una sola mordida
     cooldownUntil = Date.now() + COOLDOWN_MS;
     vibrate(40);
     renderBite();
@@ -1164,11 +1174,11 @@
   // Texto corto (placa) y largo (carta ampliada), armados con los números de CONFIG
   const CARD_TEXT = {
     poison: c => ['Trampa ' + mins(c.ms), `Durante ${mins(c.ms)}, quien te muerda pierde ${CONFIG.VENOM.dmg} HP cada ${CONFIG.VENOM.everyMs / 1000} s, ${CONFIG.VENOM.times} veces. Nadie se entera hasta que muerde.`],
-    garlic: c => ['Frena mordidas', `Durante ${mins(c.ms)} nadie te puede morder. No funciona durante la luna de sangre.`],
+    garlic: c => ['Frena mordidas', `Durante ${mins(c.ms)} nadie te puede morder, salvo con colmillo. No funciona durante la luna de sangre.`],
     stake:  c => [`De cerca ${c.dmg} HP`, `Le saca ${c.dmg} HP al más cercano, pero solo si está muy cerca.`],
     water:  c => [`Salpica ${c.dmg} HP`, `Salpica: les saca ${c.dmg} HP a los ${c.splash} más cercanos.`],
     cross:  c => ['Frena cartas', `Durante ${mins(c.ms)} las cartas de ataque no te afectan, salvo la bala de plata. No evita el veneno.`],
-    fang:     c => ['Mordida doble', `Tu próxima mordida saca el doble (hasta ${CONFIG.FANG.max} HP). Tenés ${mins(c.ms)} para usarla, y se gasta aunque te la frenen.`],
+    fang:     c => ['Mordida doble', `Tu próxima mordida saca el doble (hasta ${CONFIG.FANG.max} HP). Tenés ${mins(c.ms)} para usarla, y atraviesa el ajo.`],
     mirror:   c => ['Refleja cartas', `La próxima carta de ataque que te tiren le vuelve al que la tiró. Dura ${mins(c.ms)} y sirve una sola vez. La bala de plata lo rompe.`],
     bat:      c => [`Invisible ${mins(c.ms)}`, `Durante ${mins(c.ms)} nadie te detecta, pero no podés morder ni usar cartas sobre otros.`],
     chalice:  c => [`Das ${c.give} HP`, `Le regala ${c.give} HP al jugador más cercano.`],
@@ -1349,7 +1359,7 @@
       toast('🌿 Te curaste del veneno');
     } else {
       saved.shields = { ...saved.shields, [c.self]: Date.now() + c.ms };
-      toast({ bite: '🧄 Nadie te puede morder', card: '✝️ Las cartas no te afectan', venom: '🧪 Tu sangre está envenenada. Que te muerdan…', mirror: '🪞 La próxima carta le vuelve al que la tire', bat: '🦇 Nadie te detecta', fang: '🦷 Tu próxima mordida saca el doble' }[c.self]);
+      toast({ bite: '🧄 Nadie te puede morder, salvo con colmillo', card: '✝️ Las cartas no te afectan', venom: '🧪 Tu sangre está envenenada. Que te muerdan…', mirror: '🪞 La próxima carta le vuelve al que la tire', bat: '🦇 Nadie te detecta', fang: '🦷 Tu próxima mordida saca el doble y atraviesa el ajo' }[c.self]);
     }
     saved.cardAt = Date.now();
     saved.cards = { ...saved.cards, [c.id]: Date.now() };
@@ -1855,7 +1865,7 @@
   $('askNo').addEventListener('click', () => { $('ask').hidden = true; });
   $('askYes').addEventListener('click', () => {
     $('ask').hidden = true;
-    if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
+    if (playing && (!client || !client.connected)) { toast('Sin conexión a la sala'); return; }
     askFn();
   });
   $('players').addEventListener('click', e => {
@@ -1868,29 +1878,29 @@
     });
   });
   $('newGame').addEventListener('click', () => {
-    ask(`¿Empezar una partida nueva? Todos en la sala «${room}» vuelven a ${HP_START} HP y se quita a los que están en el ataúd. No se puede deshacer.`, 'Empezar de cero', () => {
-      const g = Math.random().toString(36).slice(2, 12);
-      client.publish(topic('game/0'), JSON.stringify({ g, id: saved.id, by: myName }), { retain: true }); // yo también me reinicio al recibirlo
-    });
+    ask(`¿Empezar una partida nueva? Todos en la sala «${room}» vuelven a ${HP_START} HP y se quita a los que están en el ataúd. No se puede deshacer.`, 'Empezar de cero', startNewGame);
   });
 
   // ---------- Entrar / salir ----------
-  async function start() {
-    if ($('start').disabled) return;
+  function readForm() {
     showError('');
     myName = $('name').value.trim();
-    if (!myName) { showError('Poné tu nombre para entrar.'); $('name').focus(); return; }
+    if (!myName) { showError('Poné tu nombre para entrar.'); $('name').focus(); return false; }
     room = ($('room').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'fiesta');
     $('room').value = room;
-    $('start').disabled = true;
+    return true;
+  }
+  async function start(wipe) {
+    if ($('start').disabled || !readForm()) return;
+    $('start').disabled = $('wipe').disabled = true;
     $('start').textContent = 'Entrando…';
-    try { await enter(); } finally {
-      $('start').disabled = false;
+    try { await enter(wipe); } finally {
+      $('start').disabled = $('wipe').disabled = false;
       $('start').textContent = 'Entrar a la sala';
     }
   }
 
-  async function enter() {
+  async function enter(wipe) {
     const sameRoom = saved.room === room;
     myCh = isChannel(saved.ch) ? saved.ch : 1;
     // El audio va primero: los celulares solo lo permiten justo después del toque
@@ -1906,7 +1916,8 @@
     myCh = taken ? chooseChannel(taken, sameRoom ? saved.ch : 0) : sameRoom && isChannel(saved.ch) ? saved.ch : 1 + Math.floor(Math.random() * N);
     if (!myCh) { stopAudio(); showError(FULL); return; }
 
-    const sameGame = sameRoom && typeof saved.hp === 'number';
+    wipePending = wipe;
+    const sameGame = !wipe && sameRoom && typeof saved.hp === 'number';
     Object.assign(saved, { name: myName, room, ch: myCh });
     if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.game = ''; Object.assign(saved, cleanState()); }
     // (también si el reloj del celular se atrasó y el reparto quedó en el futuro)
@@ -1953,7 +1964,11 @@
     $('setup').hidden = false;
   }
 
-  $('start').addEventListener('click', start);
+  $('start').addEventListener('click', () => start(false));
+  $('wipe').addEventListener('click', () => {
+    if ($('wipe').disabled || !readForm()) return;
+    ask(`¿Reiniciar la sala «${room}» y entrar? Todos arrancan de cero con ${HP_START} HP, también los que ya están jugando. No se puede deshacer.`, 'Reiniciar todo', () => start(true));
+  });
   $('leave').addEventListener('click', leave);
   $('reset').addEventListener('click', () => { breakPact('left'); Object.assign(saved, cleanState()); setHp(HP_START); toast('HP reiniciado a 100'); });
   setInterval(() => { if (playing) { renderBite(); if (!pocketOn) renderCards(); } }, 500);
