@@ -15,7 +15,7 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 ### Cómo jugar la prueba
 
 1. Abrí el link en 2 o más celulares (Chrome en Android, Safari en iPhone).
-2. Poné tu nombre, la **misma sala** en todos, un **canal distinto** en cada uno y la **misma banda** en todos.
+2. Poné tu nombre y la **misma sala** en todos. El juego le da solo a cada celular un canal (tono) libre; si ya hay 8 jugadores, avisa que la sala está llena.
 3. Subí el volumen al máximo, sin auriculares, y tocá **Entrar a la sala** (aceptá el permiso de micrófono).
 4. Arriba ves tu barra de HP. Cuando alguien está cerca aparece en **Más cercanos**: el botón **🩸 Succionar** le saca HP al más cercano y te lo suma a vos.
 
@@ -40,22 +40,22 @@ Las lunas usan la hora de cada celular, así que todos las ven al mismo tiempo. 
 
 Se pagan con HP propio y cada una tiene su propia recarga, más una pausa de 5 s entre dos cartas cualesquiera. Tocás la carta, se agranda con su explicación y confirmás. No podés usar una carta que te mataría.
 
-Hay 12 cartas y a cada jugador le tocan **6 al azar** (2 de ataque, 2 de defensa y 2 especiales). Se reparten al entrar a la sala y en cada partida nueva.
+Todos tienen las mismas 12 cartas, que aparecen de a poco, de las más simples a las más fuertes (por ahora, para probar): **6 al empezar, 3 más a los 3 min y las últimas 3 a los 6 min**. El reloj es de cada jugador: arranca al entrar a la sala y en cada partida nueva. Se cambia en `CONFIG.STAGES_MS` y en el `stage` de cada carta.
 
-| Carta | Grupo | Costo | Recarga | Efecto |
-|---|---|---|---|---|
-| Estaca | Ataque | 15 | 0:45 | 25 de daño al más cercano, solo si está "muy cerca" |
-| Agua bendita | Ataque | 15 | 1:00 | salpica: 10 de daño a los 3 más cercanos |
-| Bala de plata | Ataque | 20 | 1:30 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo y el espejo |
-| Colmillo | Ataque | 10 | 1:00 * | tu próxima mordida (en 1 min) saca el doble, hasta 40 HP; se gasta aunque la frenen |
-| Ajo | Defensa | 10 | 1:00 * | por 1 min nadie te puede morder (no funciona con luna de sangre) |
-| Crucifijo | Defensa | 10 | 1:00 * | por 1 min las cartas de ataque y la maldición no te afectan, salvo la bala de plata |
-| Espejo | Defensa | 15 | 1:00 * | por 1 min, la próxima carta de ataque o maldición le vuelve al que la tiró (una sola vez) |
-| Murciélago | Defensa | 10 | 1:15 * | por 45 s nadie te detecta (se apaga tu tono), pero no podés morder ni usar cartas sobre otros |
-| Veneno | Especial | 15 | 1:00 * | te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
-| Cáliz | Especial | 10 | 0:45 | le das 10 HP al más cercano (no revive muertos) |
-| Maldición | Especial | 10 | 1:00 | el más cercano no puede usar cartas por 30 s |
-| Antídoto | Especial | 5 | 0:45 | te cura el veneno |
+| Carta | Aparece | Grupo | Costo | Recarga | Efecto |
+|---|---|---|---|---|---|
+| Estaca | Inicio | Ataque | 15 | 0:45 | 25 de daño al más cercano, solo si está "muy cerca" |
+| Agua bendita | Inicio | Ataque | 15 | 1:00 | salpica: 10 de daño a los 3 más cercanos |
+| Ajo | Inicio | Defensa | 10 | 1:00 * | por 1 min nadie te puede morder (no funciona con luna de sangre) |
+| Crucifijo | Inicio | Defensa | 10 | 1:00 * | por 1 min las cartas de ataque y la maldición no te afectan, salvo la bala de plata |
+| Veneno | Inicio | Especial | 15 | 1:00 * | te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
+| Antídoto | Inicio | Especial | 5 | 0:45 | te cura el veneno |
+| Colmillo | 3 min | Ataque | 10 | 1:00 * | tu próxima mordida (en 1 min) saca el doble, hasta 40 HP; se gasta aunque la frenen |
+| Murciélago | 3 min | Defensa | 10 | 1:15 * | por 45 s nadie te detecta (se apaga tu tono), pero no podés morder ni usar cartas sobre otros |
+| Cáliz | 3 min | Especial | 10 | 0:45 | le das 10 HP al más cercano (no revive muertos) |
+| Bala de plata | 6 min | Ataque | 20 | 1:30 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo y el espejo |
+| Espejo | 6 min | Defensa | 15 | 1:00 * | por 1 min, la próxima carta de ataque o maldición le vuelve al que la tiró (una sola vez) |
+| Maldición | 6 min | Especial | 10 | 1:00 | el más cercano no puede usar cartas por 30 s |
 
 \* Empieza cuando termina el efecto.
 
@@ -64,6 +64,18 @@ Cómo se ven: **a pleno color**, lista. **Blanco y negro con el color subiendo**
 - El envenenado igual se queda con el HP que succionó. El veneno no se acumula: volver a morder sangre envenenada reinicia la cuenta. Puede matar.
 - El crucifijo no evita ni cura el veneno.
 - El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y las lunas no lo multiplican.
+
+### Pacto de sangre
+
+Banner debajo de la lista de jugadores. Al tocarlo se abre la explicación y se elige con quién.
+
+1. Se lo proponés a cualquiera de la sala, aunque esté lejos. Tiene 1 min para responder.
+2. Si acepta, tienen **2 min para acercarse**: se sella solo cuando los celulares se detectan. Hasta entonces se pueden morder igual.
+3. Dura **10 min**. No se pueden morder ni tirar cartas de ataque entre ellos (el cáliz sí), y el daño de mordidas y cartas ajenas se reparte entre los dos. El hambre, el veneno y el costo de las cartas no se reparten.
+4. Si llegan al final, **+20 HP cada uno**.
+5. **Traición:** estando cerca, uno le roba hasta 30 HP al otro y se corta el pacto. Tarda 10 s, en secreto; si en ese rato el otro también traiciona, los dos pierden 30. En los últimos 15 s ya no se puede.
+
+Un solo pacto a la vez. Nadie más lo ve: si le proponés a alguien que ya tiene uno, solo te llega que no aceptó. Si uno muere o sale de la sala, se corta y nadie gana nada. Los números están en `CONFIG.PACT`.
 
 ### Lista de jugadores y partida nueva
 
@@ -85,10 +97,10 @@ El botón **🌑 Modo bolsillo** pone la pantalla totalmente negra sin bloquear 
 
 ### Detalles técnicos
 
-Están ocultos. Para mostrarlos u ocultarlos, **tocá el número de versión** abajo de todo (o abrí el link con `?debug`). La elección queda guardada en el celular. Ahí están las barras de cada canal, el espectro de audio, el control y el volumen del tono, y un botón para reiniciar tu HP.
+Están ocultos. Para mostrarlos u ocultarlos, **tocá el número de versión** abajo de todo (o abrí el link con `?debug`). La elección queda guardada en el celular. Ahí están las barras de cada canal, el espectro de audio, el control y el volumen del tono, la banda de frecuencia (por defecto 18–20 kHz; tiene que ser la misma en todos), y un botón para reiniciar tu HP.
 
 ### Cómo funciona
 
 - **Proximidad:** cada celular emite un tono puro en la frecuencia de su canal (por ejemplo 18.0, 18.3, 18.6 … 20.1 kHz) y analiza el micrófono con una FFT. Si encuentra un pico en la frecuencia de otro canal, por encima del ruido de fondo, lo marca como cercano.
 - **Red:** los celulares intercambian presencia, mordidas y HP por un broker MQTT público (HiveMQ, sin cuenta). Es suficiente para probar, pero cualquiera que conozca el nombre de la sala puede ver los mensajes.
-- **HP:** cada celular guarda su propio HP en el navegador. Si volvés a entrar con la misma sala y canal, seguís con tu HP (menos el tiempo que estuviste en el ataúd).
+- **HP:** cada celular guarda su propio HP en el navegador. Si volvés a entrar a la misma sala, seguís con tu HP (menos el tiempo que estuviste en el ataúd).

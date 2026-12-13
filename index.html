@@ -46,7 +46,8 @@
   .event { margin: -4px -8px 14px; text-align: center; font-family: var(--serif); font-weight: 600; color: #b9b2aa; }
   .event[hidden] { display: none; }
   .event img { display: block; width: 100%; height: auto; filter: grayscale(.7) brightness(.5); }
-  .event p { margin: 2px 0 0; font-size: 1rem; }
+  .event p { margin: 2px 0 0; font-size: 1.1rem; line-height: 1.3; }
+  .event small { display: block; font-size: .95rem; line-height: 1.35; opacity: .75; }
   .event p::first-letter { text-transform: uppercase; }
   .event.on { color: #f3ead6; }
   .event.on img { filter: none; animation: rise .9s ease-out; }
@@ -99,9 +100,9 @@
     width: 100%; border: 0; padding: 16px; background: none;
     font: 600 1.25rem/1.3 var(--serif); color: #f6ebdd; cursor: pointer;
   }
-  #start, #bite, #useCard, #resumeBtn, #askYes { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
-  #start:active, #bite:active:enabled, #useCard:active:enabled { filter: brightness(1.2); }
-  #bite:disabled, #useCard:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
+  #start, #bite, #useCard, #resumeBtn, #askYes, #pactYes { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
+  #start:active, #bite:active:enabled, #useCard:active:enabled, #pactYes:active:enabled { filter: brightness(1.2); }
+  #bite:disabled, #useCard:disabled, #pactYes:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
   button.secondary { background: rgba(11,11,11,.88); border: 1px solid var(--line2); border-radius: 14px; color: #ddd2c6; font-size: 1.05rem; font-weight: 500; padding: 12px 8px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .hint { color: var(--muted); font-size: .85rem; margin: 12px 0 0; }
@@ -162,6 +163,11 @@
   #hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin-bottom: 14px; }
   #hand button { padding: 0; background: none; border-radius: 8px; transition: transform .1s; }
   #hand button:active { transform: scale(.95); }
+  #hand .vc-new { animation: deal .6s ease-out; }
+  @keyframes deal { from { opacity: 0; transform: translateY(24px) scale(.7); filter: brightness(2.5); } }
+  @media (prefers-reduced-motion: reduce) { #hand .vc-new { animation: none; } }
+  #nextCards { margin: 0 0 14px; text-align: center; color: var(--muted); font-family: var(--serif); }
+  #nextCards[hidden] { display: none; }
   /* Estados: lista (a pleno) · dim (en color pero apagada: no alcanza el HP o no hay nadie) ·
      charging (blanco y negro, el color sube) · active (el color baja mientras dura el efecto) */
   .vc.dim { filter: brightness(.55); }
@@ -194,15 +200,15 @@
   .vc .vc-fx { top: 90%; font-size: calc(9.2cqw * var(--fit, 1)); }
   .vc-tall .vc-name { top: 60.7%; }
   .vc-tall .vc-cost { top: 71%; }
-  #sheet {
+  #sheet, #pactSheet {
     position: fixed; inset: 0; z-index: 15; background: rgba(5,4,4,.95);
     display: flex; flex-direction: column; align-items: center;
     padding: 16px 16px max(12px, env(safe-area-inset-bottom)); text-align: center;
   }
-  #sheet[hidden], #ask[hidden] { display: none; }
+  #sheet[hidden], #pactSheet[hidden], #ask[hidden] { display: none; }
   /* Con algo abierto encima, el fondo no se mueve (ver también "Trabar el fondo" en el script) */
-  html:has(#sheet:not([hidden]), #ask:not([hidden]), #pocket:not([hidden]), #resume:not([hidden]), #rotate:not([hidden])) { overflow: hidden; }
-  #sheet, #ask, #resume { overflow-y: auto; overscroll-behavior: contain; }
+  html:has(#sheet:not([hidden]), #pactSheet:not([hidden]), #ask:not([hidden]), #pocket:not([hidden]), #resume:not([hidden]), #rotate:not([hidden])) { overflow: hidden; }
+  #sheet, #pactSheet, #ask, #resume { overflow-y: auto; overscroll-behavior: contain; }
   #ask {
     position: fixed; inset: 0; z-index: 35; background: rgba(5,4,4,.9);
     display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -212,7 +218,37 @@
   #askNo { margin-bottom: 10px; }
   .drop { width: 44px; height: 44px; margin: -8px -10px -8px 4px; padding: 0; color: var(--muted); font-size: 1.1rem; flex: none; }
   .end { display: flex; align-items: center; flex: none; }
-  #sheet > * { max-width: 520px; }
+  #sheet > *, #pactSheet > * { max-width: 520px; }
+  /* Pacto de sangre: banner con el texto encima (en la página y en su ventana) */
+  #pact { display: block; padding: 0; margin: 0 0 16px; background: none; }
+  .pb { position: relative; display: block; width: 100%; }
+  .pb img { display: block; width: 100%; height: auto; }
+  .pb span {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: var(--serif); line-height: 1.1; white-space: nowrap;
+    text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000, 0 0 14px #000, 0 0 22px #000;
+  }
+  .pb b { font-weight: 600; font-size: calc(1.75rem * var(--fit, 1)); letter-spacing: .02em; color: #fff1d6; }
+  .pb small { margin: 3px 0 0; font-size: 1rem; font-weight: 600; color: #ffd98a; opacity: 1; }
+  .pb small:empty { display: none; }
+  #pactSheet { background: rgba(5,4,4,.97); }
+  /* Si no entra en la pantalla, se desplaza solo el texto: el banner y los botones quedan fijos */
+  #pactSheet > * { flex: none; }
+  #pactBody { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: auto 0; padding: 14px 0; width: 100%; }
+  #pactBody section { margin: 0 0 clamp(16px, 3.2vh, 28px); }
+  #pactBody section:last-child { margin-bottom: 0; }
+  #pactBody h3 { margin: 0; font: 600 1.15rem/1.25 var(--serif); color: #ffe9c9; }
+  #pactBody h3::after { content: ""; display: block; width: 150px; height: 1px; margin: 6px auto 8px; background: linear-gradient(90deg, transparent, #a3202b 30%, #a3202b 70%, transparent); }
+  #pactBody p { margin: 0; line-height: 1.4; text-wrap: balance; }
+  #pactBody .big { font: 600 1.35rem/1.3 var(--serif); color: #ffe9c9; margin-bottom: 18px; }
+  /* Propuesta en tres líneas: quién, qué y cuánto queda */
+  #pactBody .lines { margin-bottom: 22px; font-family: var(--serif); }
+  #pactBody .lines b { display: block; font-size: 2rem; font-weight: 600; line-height: 1.15; color: #fff1d6; overflow-wrap: anywhere; }
+  #pactBody .lines span { display: block; font-size: 1.25rem; line-height: 1.35; color: #ffe9c9; }
+  #pactBody .lines small { display: block; margin-top: 4px; font-size: 1.05rem; font-weight: 600; color: #ffd98a; opacity: 1; }
+  #pactBody button { margin-bottom: 10px; }
+  #pactNo { margin-bottom: 10px; }
+  #pactYes[hidden], #pactNo[hidden] { display: none; }
   #sheetCard { width: min(270px, 70vw, 40vh); margin: auto; }
   #sheetText { margin: 12px 0 16px; }
   #sheetText b { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 1.1rem; color: #ffe9c9; }
@@ -284,20 +320,10 @@
       <label>Sala (todos los jugadores la misma)
         <input type="text" id="room" maxlength="24" value="fiesta" autocapitalize="none" autocomplete="off">
       </label>
-      <label>Tu canal (cada celular uno distinto)
-        <select id="channel"></select>
-      </label>
-      <label>Banda de frecuencia (todos la misma)
-        <select id="band">
-          <option value="18000">18 – 20 kHz · recomendada</option>
-          <option value="17000">17 – 19 kHz · puede oírse un pitido</option>
-          <option value="19000">19 – 21 kHz · menos compatible</option>
-        </select>
-      </label>
       <button id="start">Entrar a la sala</button>
       <p class="hint">
         Subí el volumen del celular al máximo y no uses auriculares ni Bluetooth.
-        Si volvés a entrar con la misma sala y canal, seguís con tu HP.
+        Si volvés a entrar a la misma sala, seguís con tu HP.
       </p>
     </div>
     <div class="card" id="install" hidden>
@@ -322,7 +348,7 @@
       <div id="shields" hidden></div>
     </div>
 
-    <div id="event" class="event" hidden><img id="eventImg" alt="" width="1000" height="235"><p id="eventText"></p></div>
+    <div id="event" class="event" hidden><img id="eventImg" alt="" width="1000" height="235"><p id="eventText"></p><small id="eventTime"></small></div>
 
     <div class="card">
       <h2>Más cercanos</h2>
@@ -331,11 +357,14 @@
 
     <h2>Cartas</h2>
     <div id="hand"></div>
+    <p id="nextCards" hidden></p>
 
     <div class="card">
       <h2>Jugadores en la sala</h2>
       <ol class="list" id="players"></ol>
     </div>
+
+    <button id="pact"><div class="pb" id="pactBanner"><img src="img/pact.webp" alt="" width="1000" height="333"><span><b>Pacto de sangre</b><small></small></span></div></button>
 
     <div class="btns">
       <button id="pocketBtn" class="secondary">🌑 Modo bolsillo</button>
@@ -349,6 +378,13 @@
         <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
         <label>Volumen del tono
           <input type="range" id="vol" min="0" max="1" step="0.05" value="1">
+        </label>
+        <label>Banda de frecuencia (tiene que ser la misma en todos; vuelve a la recomendada al recargar)
+          <select id="band">
+            <option value="18000">18 – 20 kHz · recomendada</option>
+            <option value="17000">17 – 19 kHz · puede oírse un pitido</option>
+            <option value="19000">19 – 21 kHz · menos compatible</option>
+          </select>
         </label>
         <div id="channels"></div>
         <span id="selfcheck"></span>
@@ -370,6 +406,13 @@
   <p id="sheetText"><b id="sheetCost"></b><span id="sheetInfo"></span></p>
   <button id="closeCard" class="secondary">Cancelar</button>
   <button id="useCard"></button>
+</div>
+
+<div id="pactSheet" hidden role="dialog" aria-modal="true">
+  <div class="pb" id="pactTop"><img src="img/pact.webp" alt="" width="1000" height="333"><span><b>Pacto de sangre</b><small></small></span></div>
+  <div id="pactBody"></div>
+  <button id="pactNo" class="secondary"></button>
+  <button id="pactYes"></button>
 </div>
 
 <div id="ask" hidden role="dialog" aria-modal="true">
@@ -407,7 +450,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.25',            // subirla en cada publicación
+    VERSION: 'v0.27',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -424,33 +467,43 @@
     //          'venom' envenena a quien te muerda, 'mirror' devuelve la próxima carta, 'bat' te vuelve indetectable,
     //          'fang' potencia la próxima mordida. 'cure' es al instante: saca el veneno
     // cd = recarga propia de cada carta; en las que duran, empieza cuando termina el efecto
-    // group = para el reparto: cada jugador recibe HAND cartas al azar de cada grupo
+    // stage = etapa en la que aparece (ver STAGES_MS). Se muestran en este orden
     // tall = dibujo con los carteles un poco más abajo
     CARDS: [
-      { id: 'stake',    group: 'attack',  name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000 },
-      { id: 'water',    group: 'attack',  name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000 },
-      { id: 'bullet',   group: 'attack',  name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 },
-      { id: 'fang',     group: 'attack',  name: 'Colmillo',      cost: 10, self: 'fang', ms: 60000, cd: 60000, tall: true },
-      { id: 'garlic',   group: 'defense', name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000 },
-      { id: 'cross',    group: 'defense', name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
-      { id: 'mirror',   group: 'defense', name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, tall: true },
-      { id: 'bat',      group: 'defense', name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, tall: true },
-      { id: 'poison',   group: 'special', name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
-      { id: 'chalice',  group: 'special', name: 'Cáliz',         cost: 10, give: 10, cd: 45000, tall: true },
-      { id: 'curse',    group: 'special', name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, tall: true },
-      { id: 'antidote', group: 'special', name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, tall: true }
+      { id: 'stake',    stage: 0, name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000 },
+      { id: 'water',    stage: 0, name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000 },
+      { id: 'garlic',   stage: 0, name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000 },
+      { id: 'cross',    stage: 0, name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
+      { id: 'poison',   stage: 0, name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
+      { id: 'antidote', stage: 0, name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, tall: true },
+      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 10, self: 'fang', ms: 60000, cd: 60000, tall: true },
+      { id: 'bat',      stage: 1, name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, tall: true },
+      { id: 'chalice',  stage: 1, name: 'Cáliz',         cost: 10, give: 10, cd: 45000, tall: true },
+      { id: 'bullet',   stage: 2, name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 },
+      { id: 'mirror',   stage: 2, name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, tall: true },
+      { id: 'curse',    stage: 2, name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, tall: true }
     ],
-    HAND: { attack: 2, defense: 2, special: 2 },
+    STAGES_MS: [0, 3 * 60000, 6 * 60000], // cuándo aparece cada etapa, desde que el jugador arranca la partida
     FANG: { mult: 2, max: 40 },  // colmillo: multiplica la mordida (se suma a la luna), con este tope de HP
     VENOM: { dmg: 5, everyMs: 10000, times: 5 }, // al envenenado: −5 HP cada 10 s, 5 veces
     CARD_GAP_MS: 5000,           // pausa mínima entre dos cartas distintas (para no tirarlas todas juntas)
+
+    // Pacto de sangre
+    PACT: {
+      OFFER_MS: 60000,           // cuánto espera la respuesta
+      SEEK_MS: 2 * 60000,        // para encontrarse después de aceptar
+      MS: 10 * 60000,            // cuánto dura
+      BONUS: 20,                 // HP para cada uno si llegan al final
+      STEAL: 30,                 // HP que roba la traición (y que pierden los dos si se traicionan a la vez)
+      BETRAY_MS: 10000           // la traición tarda esto, en secreto: si en ese rato el otro también traiciona, pierden los dos
+    },
 
     // Eventos con hora (según el reloj de cada celular, igual para todos)
     EVENTS: [
       // everyMin = cada cuánto · atMin = en qué minuto de ese ciclo · durMin = cuánto dura. Banner: img/<id>.webp
       // biteMult = multiplica la mordida · cardSpeed = velocidad de recarga de las cartas · noGarlic = el ajo no protege
       { id: 'moon',  icon: '🌕', name: 'Luna llena',     desc: 'mordidas ×2 y cartas rápidas', everyMin: 60, atMin: 0,  durMin: 5, biteMult: 2, cardSpeed: 2 },
-      { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3 y sin ajo', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3, noGarlic: true }
+      { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3 imparables', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3, noGarlic: true }
     ],
     EVENT_WARN_MS: 60000,        // aviso 1 min antes de que empiece
 
@@ -464,6 +517,8 @@
     SCORE_SMOOTH: 0.5,           // suavizado entre análisis (0 = nada, 1 = congelado)
 
     // Red
+    SCAN_MS: 1000,               // al entrar, cuánto espera la lista de la sala para elegir canal
+    SCAN_MAX_MS: 8000,           // si no hay conexión, entra igual después de esto
     PRESENCE_MS: 4000,
     GONE_MS: 600000,             // en el ataúd más de 10 min: se lo quita de la lista
     REPLY_MS: 10000,             // cuánto se espera la respuesta de la víctima
@@ -475,7 +530,6 @@
   const { ON_DB, OFF_DB, HP_START, BITE, COOLDOWN_MS, COFFIN_MS_PER_HP, PRESENCE_MS, BROKER, STORE } = CONFIG;
 
   const $ = id => document.getElementById(id);
-  for (let i = 1; i <= N; i++) $('channel').add(new Option('Canal ' + i, i));
 
   // ---------- Estado persistente ----------
   let saved = {};
@@ -483,8 +537,6 @@
   if (!saved.id) saved.id = Math.random().toString(36).slice(2, 10);
   $('name').value = saved.name || '';
   $('room').value = saved.room || 'fiesta';
-  $('channel').value = String(saved.ch || 1 + Math.floor(Math.random() * N));
-  if (saved.band) $('band').value = String(saved.band);
   const save = () => localStorage.setItem(STORE, JSON.stringify(saved));
   save();
 
@@ -570,7 +622,8 @@
       if (el.className !== cls) el.className = cls;
       const img = $('eventImg'), src = `img/${ev.id}.webp`;
       if (img.getAttribute('src') !== src) { img.src = src; img.alt = ev.name; }
-      $('eventText').textContent = s.active ? `${ev.desc} · quedan ${mmss(s.msLeft)}` : `${ev.name} en ${mmss(soon.msTo)} · ${ev.desc}`;
+      $('eventText').textContent = ev.desc;
+      $('eventTime').textContent = s.active ? `Quedan ${mmss(s.msLeft)}` : `${ev.name} en ${mmss(soon.msTo)}`;
     }
     if (s.active) {
       // Avisar solo cuando empieza mientras jugás (no al entrar con el evento ya en curso)
@@ -628,6 +681,8 @@
     saved.ts = now;
     save();
     renderEvent(now);
+    growHand();
+    pactTick(now);
     dropGone(now);
   }, 1000);
 
@@ -647,7 +702,7 @@
 
   function applyGain() {
     if (!gain || !ctx) return;
-    const on = $('emit').checked && saved.hp > 0 && !shieldLeft('bat');
+    const on = playing && $('emit').checked && saved.hp > 0 && !shieldLeft('bat');
     gain.gain.setTargetAtTime(on ? +$('vol').value : 0, ctx.currentTime, 0.05);
   }
   $('emit').addEventListener('change', applyGain);
@@ -681,14 +736,21 @@
     gain.connect(ctx.destination);
     osc = ctx.createOscillator();
     osc.type = 'sine';
-    osc.frequency.value = freqOf(myCh);
     osc.connect(gain);
     osc.start();
     applyGain();
-    $('info').textContent = `Canal ${myCh}: ${(freqOf(myCh) / 1000).toFixed(1)} kHz · Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz · análisis cada ${CONFIG.ANALYZE_MS} ms`;
+    tune();
     clearInterval(raf);
     raf = setInterval(analyze, CONFIG.ANALYZE_MS);
   }
+
+  // Pone el tono en la frecuencia de mi canal
+  function tune() {
+    if (!ctx) return;
+    osc.frequency.value = freqOf(myCh);
+    $('info').textContent = `Canal ${myCh}: ${(freqOf(myCh) / 1000).toFixed(1)} kHz · Sample rate: ${ctx.sampleRate} Hz · resolución: ${(ctx.sampleRate / analyser.fftSize).toFixed(1)} Hz · análisis cada ${CONFIG.ANALYZE_MS} ms`;
+  }
+  $('band').addEventListener('change', () => { base = +$('band').value; tune(); });
 
   function stopAudio() {
     clearInterval(raf);
@@ -707,30 +769,89 @@
   // ---------- Red (MQTT) ----------
   let client = null;
   const players = {}; // ch -> {id, name, hp, off, t}
-  const warned = {};  // ids ya avisados por canal duplicado
   const topic = s => `vampfest-v1/${room}/${s}`;
 
+  // ---------- Canal automático ----------
+  // Cada celular necesita un canal (tono) propio. Se toma uno libre, mirando quién está en la sala.
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  // taken: canal -> { id, off }. Devuelve 0 si está llena. Solo si no hay otro, usa el de alguien en el ataúd.
+  function chooseChannel(taken, prefer) {
+    const all = Array.from({ length: N }, (_, i) => i + 1);
+    const mine = all.find(ch => taken[ch] && taken[ch].id === saved.id);
+    if (mine) return mine;
+    const free = all.filter(ch => !taken[ch]);
+    return free.includes(prefer) ? prefer : pick(free) || pick(all.filter(ch => taken[ch].off)) || 0;
+  }
+  // Mira la sala antes de entrar. Sin conexión no se puede saber: devuelve null
+  function scanRoom() {
+    return new Promise(resolve => {
+      if (!window.mqtt) { resolve(null); return; }
+      const taken = {};
+      const c = mqtt.connect(BROKER, { clientId: 'vf_s_' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 0, clean: true });
+      let over = false;
+      const done = v => { if (over) return; over = true; c.end(true); resolve(v); };
+      setTimeout(() => done(null), CONFIG.SCAN_MAX_MS);
+      c.on('error', () => done(null));
+      c.on('message', (t, payload) => {
+        const ch = +t.split('/')[3];
+        if (!isChannel(ch)) return;
+        if (!payload.length) { delete taken[ch]; return; }
+        try {
+          const d = JSON.parse(payload.toString()), id = cleanText(d.id, 16);
+          if (id) taken[ch] = { id, off: !!d.off };
+        } catch (_) {}
+      });
+      c.on('connect', () => c.subscribe(topic('p/+'), err => err ? done(null) : setTimeout(() => done(taken), CONFIG.SCAN_MS)));
+    });
+  }
+  // Dos entraron a la vez y tomaron el mismo: se muda el de id mayor, el otro se queda
+  let moveTimer = 0;
+  function solveClash(other) {
+    if (saved.id < other.id) { publishPresence(); return; }
+    if (moveTimer) return;
+    moveTimer = setTimeout(() => { // espera a conocer a todos los de la sala
+      moveTimer = 0;
+      if (!playing || !client) return;
+      const taken = {};
+      for (const ch in players) if (players[ch].id !== saved.id) taken[ch] = players[ch];
+      taken[myCh] = other;
+      const ch = chooseChannel(taken);
+      if (!ch) { leave(); showError(FULL); return; }
+      const old = client;
+      client = null;
+      old.end(false); // sin borrar el canal: ahora es del otro
+      myCh = saved.ch = ch;
+      save();
+      tune();
+      connectNet();
+    }, 800);
+  }
+  const FULL = `La sala está llena: entran hasta ${N} jugadores. Probá con otro nombre de sala.`;
+
   function connectNet() {
-    client = mqtt.connect(BROKER, {
+    const c = client = mqtt.connect(BROKER, {
       clientId: 'vf_' + saved.id + '_' + Math.random().toString(36).slice(2, 6),
       keepalive: 10,
       reconnectPeriod: 2000,
       clean: true,
       will: { topic: topic('p/' + myCh), payload: JSON.stringify({ id: saved.id, name: myName, off: true }), retain: true, qos: 0 }
     });
-    client.on('connect', () => {
+    c.on('connect', () => {
+      if (c !== client) return;
       setNet(true);
       if (fresh === 1) fresh = Date.now();
-      client.subscribe([topic('game/0'), topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh)]);
+      client.subscribe([topic('game/0'), topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh), topic('pact/' + myCh)]);
       publishPresence();
     });
-    client.on('reconnect', () => setNet(false, 'Reconectando…'));
-    client.on('offline', () => setNet(false, 'Sin conexión'));
-    client.on('error', () => setNet(false, 'Error de conexión'));
-    client.on('message', onMessage);
+    const lost = txt => () => { if (c === client) setNet(false, txt); };
+    c.on('reconnect', lost('Reconectando…'));
+    c.on('offline', lost('Sin conexión'));
+    c.on('error', lost('Error de conexión'));
+    c.on('message', (...a) => { if (c === client) onMessage(...a); });
   }
 
   function disconnectNet() {
+    clearTimeout(moveTimer); moveTimer = 0;
     if (!client) return;
     try {
       client.publish(topic('p/' + myCh), '', { retain: true }); // salir a propósito: se borra de la sala
@@ -812,12 +933,13 @@
     resetMe();
     for (const ch in players) dropPlayer(ch);
     closeSheet();
+    closePact();
     $('ask').hidden = true;
     const by = cleanText(d.by, 16);
-    toast('🩸 ¡Partida nueva! ' + (d.id === saved.id ? '' : by ? `La empezó ${by}. ` : '') + `Arrancás con ${HP_START} HP y cartas nuevas`);
+    toast('🩸 ¡Partida nueva! ' + (d.id === saved.id ? '' : by ? `La empezó ${by}. ` : '') + `Arrancás con ${HP_START} HP y las primeras cartas`);
     vibrate([100, 60, 300]);
   }
-  const cleanState = () => ({ shields: {}, cardAt: 0, cards: {}, venomed: null, cursed: 0 });
+  const cleanState = () => ({ shields: {}, cardAt: 0, cards: {}, venomed: null, cursed: 0, pact: null, pactEnd: null });
   function resetMe() {
     Object.assign(saved, cleanState(), { ts: Date.now() });
     dealHand();
@@ -859,20 +981,20 @@
       players[ch] = p;
       // Si cambió de canal, su lugar viejo no queda como fantasma
       if (!p.off) for (const c in players) if (+c !== ch && players[c].id === p.id) dropPlayer(c);
-      if (ch === myCh && p.id !== saved.id && !p.off && !warned[p.id]) {
-        warned[p.id] = true;
-        toast(`⚠️ ${p.name || 'Otro jugador'} también usa el canal ${ch}. Elijan canales distintos.`);
-      }
+      else if (p.id === saved.id ? ch !== myCh : Object.keys(players).some(c => +c !== ch && players[c].id === p.id && !players[c].off)) dropPlayer(ch);
+      if (ch === myCh && p.id !== saved.id) { if (p.off) publishPresence(); else solveClash(p); }
       renderPlayers();
       return;
     }
     if (ch !== myCh) return;
 
+    if (kind === 'pact') { onPact(d); return; }
     if (kind === 'bite' || kind === 'card') {
       const id = cleanText(d.id, 16);
       if (!id || id === saved.id || !isChannel(d.from)) return;
       if (kind === 'bite') {
         if (tooSoon('bite', id, COOLDOWN_MS)) return;
+        if (pactWith(id)) { reply('drain', d.from, { toId: id, amount: 0 }); return; }
         if (shieldLeft('bite') > 0 && !garlicOff() && saved.hp > 0) {
           toast('🧄 El ajo frenó una mordida');
           vibrate(60);
@@ -882,11 +1004,11 @@
         // El daño lo calcula la víctima con su propio reloj (luna llena incluida)
         const mult = biteMult();
         const fang = d.fang === true && !tooSoon('fang', id, cardById('fang').cd / MAX_CARD_SPEED);
-        const dmg = Math.min(biteDmg(mult, fang), saved.hp);
+        const { dmg, own, note } = splitHurt(biteDmg(mult, fang));
         const venom = shieldLeft('venom') > 0;
         if (dmg > 0) {
-          setHp(saved.hp - dmg);
-          toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          setHp(saved.hp - own);
+          toast(`🩸 ¡Te mordieron! −${own} HP` + note + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
           hurt();
         }
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
@@ -894,6 +1016,7 @@
         const card = cardById(d.card);
         if (!card || !targeted(card) || tooSoon('card-' + card.id + '-', id, card.cd / MAX_CARD_SPEED)) return;
         const alive = saved.hp > 0, hostile = !card.give;
+        if (hostile && pactWith(id)) { reply('hit', d.from, { toId: id, card: card.id, amount: 0 }); return; }
         let broke = false;
         if (alive && hostile && shieldLeft('mirror') > 0) {
           endEffect('mirror'); // sirve una sola vez
@@ -927,10 +1050,10 @@
           reply('hit', d.from, { toId: id, card: card.id, amount: alive ? 1 : 0 });
           return;
         }
-        const dmg = Math.min(card.dmg, saved.hp);
+        const { dmg, own, note } = splitHurt(card.dmg);
         if (dmg > 0) {
-          setHp(saved.hp - dmg);
-          toast(`💥 ¡${card.name}! −${dmg} HP` + (broke ? ' · rompió tu espejo' : '') + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          setHp(saved.hp - own);
+          toast(`💥 ¡${card.name}! −${own} HP` + note + (broke ? ' · rompió tu espejo' : '') + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
           hurt();
         }
         reply('hit', d.from, { toId: id, card: card.id, amount: dmg });
@@ -970,7 +1093,7 @@
     }
   }
 
-  const nameOf = ch => (players[ch] && players[ch].name) || 'Canal ' + ch;
+  const nameOf = ch => (players[ch] && players[ch].name) || 'Jugador ' + ch;
   // Conectado a la sala: solo cuentan los canales con un jugador presente y vivo.
   // Sin conexión: cualquier canal detectado vale (solo para ver la detección).
   const isAlive = ch => {
@@ -982,11 +1105,13 @@
   // ---------- Morder ----------
   let cooldownUntil = 0, target = 0;
 
-  function currentTargets() {
+  function nearby() {
     const list = [];
     for (let ch = 1; ch <= N; ch++) if (ch !== myCh && detected[ch] && isAlive(ch)) list.push(ch);
     return list.sort((a, b) => score[b] - score[a]);
   }
+  // Con un pacto sellado, el compañero no es blanco de mordidas ni ataques (sí se le puede dar HP)
+  const currentTargets = () => nearby().filter(ch => !pactWith((players[ch] || {}).id));
 
   $('bite').addEventListener('click', () => {
     if (!target || Date.now() < cooldownUntil || !(saved.hp > 0) || shieldLeft('bat')) return;
@@ -1005,7 +1130,7 @@
     if (!(saved.hp > 0)) { btn.disabled = true; sub.textContent = 'Estás muerto'; return; }
     if (shieldLeft('bat')) { btn.disabled = true; sub.textContent = 'Sos murciélago · ' + mmss(shieldLeft('bat')); return; }
     if (wait > 0) { btn.disabled = true; sub.textContent = `Recargando… ${Math.ceil(wait / 1000)} s`; return; }
-    if (!target) { btn.disabled = true; sub.textContent = 'Nadie cerca'; return; }
+    if (!target) { btn.disabled = true; sub.textContent = nearby().length ? 'Cerca está tu pacto' : 'Nadie cerca'; return; }
     btn.disabled = false;
     const fang = shieldLeft('fang') > 0, mult = biteDmg(biteMult(), fang) / BITE;
     sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} ${eventIcon()}${fang ? '🦷' : ''}` : '');
@@ -1052,28 +1177,28 @@
     bullet: c => [`Perfora ${c.dmg} HP`, `Le saca ${c.dmg} HP al más cercano, aunque esté lejos, y atraviesa el crucifijo y el espejo.`]
   };
   const cardFx = c => CARD_TEXT[c.id](c)[0];
-  const cardTargets = c => currentTargets().filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
+  const cardTargets = c => (c.give ? nearby() : currentTargets()).filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
   const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
     <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop-card.webp" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
-  // La mano: cartas al azar de cada grupo, en el orden de CONFIG.CARDS. Se reparte al entrar y en cada partida nueva.
-  const cardGroups = Object.keys(CONFIG.HAND);
-  const myCards = () => CONFIG.CARDS.filter(c => saved.hand.includes(c.id));
-  const validHand = () => Array.isArray(saved.hand) &&
-    cardGroups.every(g => CONFIG.CARDS.filter(c => c.group === g && saved.hand.includes(c.id)).length === CONFIG.HAND[g]);
+  // La mano: todos tienen las mismas cartas, que van apareciendo por etapas (el reloj sigue aunque salgas o bloquees)
+  const stageAt = n => (saved.dealtAt || 0) + CONFIG.STAGES_MS[n];
+  const inHand = c => Date.now() >= stageAt(c.stage);
   let handEls = [];
   function dealHand() {
-    saved.hand = cardGroups.flatMap(g => {
-      const pool = CONFIG.CARDS.filter(c => c.group === g).map(c => c.id), out = [];
-      while (out.length < CONFIG.HAND[g] && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-      return out;
-    });
+    saved.dealtAt = Date.now();
     save();
     buildHand();
   }
   function buildHand() {
     $('hand').textContent = '';
-    handEls = myCards().map(c => {
+    handEls = [];
+    growHand(true);
+  }
+  // Suma las cartas que ya tocan y no están; avisa si aparecieron jugando
+  function growHand(quiet) {
+    const added = CONFIG.CARDS.filter(c => inHand(c) && !handEls.some(h => h.c === c));
+    for (const c of added) {
       const b = document.createElement('button');
       b.className = c.tall ? 'vc-tall' : '';
       b.setAttribute('aria-label', `${c.name}: cuesta ${c.cost} HP, ${cardFx(c)}`);
@@ -1088,8 +1213,17 @@
         renderCards();
       });
       $('hand').appendChild(b);
-      return { c, vc: b.firstElementChild };
-    });
+      if (!quiet) b.classList.add('vc-new');
+      handEls.push({ c, vc: b.firstElementChild });
+    }
+    if (added.length && !quiet) {
+      toast('🃏 Cartas nuevas: ' + added.map(c => c.name).join(', '));
+      vibrate([60, 60, 60]);
+      renderCards();
+    }
+    const next = CONFIG.STAGES_MS.findIndex((_, n) => Date.now() < stageAt(n));
+    $('nextCards').hidden = next < 0;
+    if (next >= 0) $('nextCards').textContent = `${CONFIG.CARDS.filter(c => c.stage === next).length} cartas nuevas en ${mmss(stageAt(next) - Date.now())}`;
   }
   const closeSheet = () => { openCard = null; $('sheet').hidden = true; };
   $('closeCard').addEventListener('click', closeSheet);
@@ -1106,7 +1240,7 @@
     if (saved.hp <= c.cost) return `Necesitás más de ${c.cost} HP`;
     if (c.self === 'cure' && !saved.venomed) return 'No estás envenenado';
     if (targeted(c) && shieldLeft('bat')) return 'Sos murciélago · ' + mmss(shieldLeft('bat'));
-    if (targeted(c) && !target) return 'Nadie cerca';
+    if (targeted(c) && !(c.give ? nearby() : currentTargets()).length) return 'Nadie cerca';
     if (c.near && !cardTargets(c).length) return 'Acercate más a ' + nameOf(target);
     return '';
   }
@@ -1149,12 +1283,30 @@
     }
   }
 
+  // Hasta 2, primero la que vence antes: al irse una, las demás se corren y entra la que esperaba
+  const MAX_ACTIVE = 2;
   function renderActive() {
-    const box = $('active'), on = CONFIG.CARDS.filter(c => c.ms && shieldLeft(c.self) > 0);
+    const box = $('active'), on = CONFIG.CARDS.filter(c => c.ms && shieldLeft(c.self) > 0)
+      .sort((a, b) => shieldLeft(a.self) - shieldLeft(b.self)).slice(0, MAX_ACTIVE);
     const key = on.map(c => c.id).join();
     if (box.dataset.key !== key) {
       box.dataset.key = key;
-      box.innerHTML = on.map(c => `<i role="img" aria-label="${c.name} activo" style="--art:url(img/cards/${c.id}.webp)"></i>`).join('');
+      const before = new Map([...box.children].map(el => [el.dataset.id, el]));
+      const x = new Map([...before].map(([id, el]) => [id, el.getBoundingClientRect().left]));
+      box.replaceChildren(...on.map(c => {
+        if (before.has(c.id)) return before.get(c.id);
+        const el = document.createElement('i');
+        el.dataset.id = c.id;
+        el.setAttribute('role', 'img');
+        el.setAttribute('aria-label', c.name + ' activo');
+        el.style.setProperty('--art', `url(img/cards/${c.id}.webp)`);
+        return el;
+      }));
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const el of box.children) {
+        const old = x.get(el.dataset.id), dx = old - el.getBoundingClientRect().left;
+        if (old === undefined) el.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+        else if (dx) el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      }
     }
     on.forEach((c, i) => {
       const el = box.children[i], f = (shieldLeft(c.self) / c.ms).toFixed(2);
@@ -1300,7 +1452,7 @@
       if (p.off) tag = `<span class="end"><span class="tag grey">⚰️ en el ataúd</span><button class="drop" data-ch="${ch}" aria-label="Quitar a ${esc(p.name)}">✕</button></span>`;
       else if (!(p.hp > 0)) tag = '<span class="tag grey">☠️ muerto</span>';
       else tag = `<span class="tag">${p.hp} HP</span>`;
-      return `<li><span>${me ? '⭐ ' : ''}${esc(p.name || 'Canal ' + ch)} <small style="color:var(--muted)">· canal ${ch}</small></span>${tag}</li>`;
+      return `<li><span>${me ? '⭐ ' : ''}${esc(p.name || 'Jugador ' + ch)}${saved.debug ? ` <small style="color:var(--muted)">· canal ${ch}</small>` : ''}</span>${tag}</li>`;
     }).join('');
     // Solo si cambió: si no, un toque justo en el redibujado se perdería
     if (ol.dataset.html !== html) { ol.dataset.html = html; ol.innerHTML = html; }
@@ -1390,10 +1542,11 @@
   // ---------- Trabar el fondo ----------
   // En iPhone no alcanza con el CSS: arrastrar sobre la ventana movería la página de atrás.
   // Solo se deja arrastrar si la propia ventana no entra en la pantalla.
-  for (const id of ['sheet', 'ask', 'pocket', 'resume', 'rotate']) {
+  for (const id of ['sheet', 'pactSheet', 'ask', 'pocket', 'resume', 'rotate']) {
     const el = $(id);
     el.addEventListener('touchmove', e => {
-      if (e.cancelable && el.scrollHeight <= el.clientHeight) e.preventDefault();
+      const inner = e.target.closest && e.target.closest('#pactBody'); // el texto del pacto se desplaza por su cuenta
+      if (e.cancelable && el.scrollHeight <= el.clientHeight && !(inner && inner.scrollHeight > inner.clientHeight)) e.preventDefault();
     }, { passive: false });
   }
 
@@ -1439,6 +1592,258 @@
   if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', checkRotate);
   checkRotate();
 
+  // ---------- Pacto de sangre ----------
+  // saved.pact = { st, id, name, k, until, betray }. Cada celular guarda su mitad; k es el código del pacto.
+  // st: 'offer' lo propuse · 'asked' me lo proponen · 'seek' aceptado, falta encontrarse · 'on' sellado
+  const PACT = CONFIG.PACT;
+  let pactView = '';        // pantalla extra de la ventana: 'pick' elegir con quién, 'end' resultado
+  let pactResult = null;    // { title, text } del último final
+  let pactShownAt = 0, betraySentAt = 0, pactOfferAt = {}, goneSince = 0;
+  const pactWith = id => { const p = saved.pact; return !!(p && p.st === 'on' && p.id === id); };
+  const chOf = id => +Object.keys(players).find(ch => players[ch].id === id && !players[ch].off) || 0;
+  const pactSend = (a, p, extra) => {
+    const ch = chOf(p.id);
+    if (ch && client && client.connected) client.publish(topic('pact/' + ch), JSON.stringify({ a, from: myCh, id: saved.id, to: p.id, k: p.k, name: myName, ...extra }));
+  };
+  const pactNear = p => { const ch = chOf(p.id); return !!ch && detected[ch] && isAlive(ch); };
+  const setPact = p => { saved.pact = p; save(); renderPact(); };
+
+  // Reparte un daño con el compañero: own pierdo yo, el resto él. dmg es el total que se lleva el atacante
+  function splitHurt(raw) {
+    if (!(saved.hp > 0)) return { dmg: 0, own: 0, note: '' };
+    const p = saved.pact, ch = p && p.st === 'on' && client && client.connected ? chOf(p.id) : 0;
+    const part = ch ? Math.min(Math.floor(raw / 2), players[ch].hp) : 0;
+    if (part) pactSend('share', p, { n: part });
+    const own = Math.min(raw - part, saved.hp);
+    return { dmg: own + part, own, note: part ? ` (${p.name} puso ${part})` : '' };
+  }
+
+  function offerPact(ch) {
+    const q = players[ch];
+    if (!q || q.off || !(q.hp > 0) || saved.pact || !(saved.hp > 0)) return;
+    if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
+    const wait = (pactOfferAt[q.id] || 0) + 20000 - Date.now();
+    if (wait > 0) { toast(`Esperá ${Math.ceil(wait / 1000)} s para insistirle a ${q.name}`); return; }
+    pactOfferAt[q.id] = Date.now();
+    closePact();
+    setPact({ st: 'offer', id: q.id, name: q.name || 'Jugador ' + ch, k: Math.random().toString(36).slice(2, 12), until: Date.now() + PACT.OFFER_MS });
+    sendOffer(saved.pact);
+    toast(`🤝 Le propusiste un pacto a ${saved.pact.name}`);
+  }
+  // Se repite mientras no haya respuesta, por si se pierde en el camino
+  let offerSentAt = 0;
+  const sendOffer = p => { offerSentAt = Date.now(); pactSend('offer', p, { left: p.until - offerSentAt }); };
+  const seekPact = p => setPact({ ...p, st: 'seek', until: Date.now() + PACT.SEEK_MS });
+  function sealPact(p) {
+    setPact({ ...p, st: 'on', until: Date.now() + PACT.MS });
+    closePact();
+    toast(`🩸 Pacto sellado con ${p.name}`);
+    vibrate([80, 60, 80, 60, 200]);
+  }
+  // Termina el pacto. Con título, abre la ventana con el resultado
+  function endPact(title, text) {
+    const p = saved.pact;
+    setPact(null);
+    if (!title) return;
+    pactResult = { title, text, name: p ? p.name : '' };
+    openPact('end');
+    vibrate([200, 100, 200]);
+  }
+  // Lo corto yo, sin traición: nadie gana ni pierde
+  function breakPact(why) {
+    if (!saved.pact) return;
+    pactSend(saved.pact.st === 'asked' ? 'no' : 'bye', saved.pact, { why });
+    setPact(null);
+  }
+  const loseHp = n => { const x = Math.min(n, saved.hp); if (x > 0) { setHp(saved.hp - x); hurt(); } return x; };
+  const died = () => saved.hp > 0 ? '' : ' Moriste.';
+
+  function onPact(d) {
+    const id = cleanText(d.id, 16), k = cleanText(d.k, 16), p = saved.pact, now = Date.now();
+    if (!id || !k || id === saved.id || d.to !== saved.id || !isChannel(d.from) || (players[d.from] || {}).id !== id) return;
+    const who = cleanText(players[d.from].name, 16) || 'Jugador ' + d.from;
+
+    if (d.a === 'offer') {
+      if (p && p.id === id && p.k === k) return; // repetida
+      if (tooSoon('pact', id, 15000)) return;
+      if (p && p.st === 'offer' && p.id === id) { seekPact({ ...p, k: p.k < k ? p.k : k }); pactMet(); return; } // los dos se lo propusieron a la vez
+      if (p || !(saved.hp > 0)) { // ocupado: un "no" que tarda, para no delatar que ya hay otro pacto
+        setTimeout(() => pactSend('no', { id, k }), 4000 + Math.random() * 5000);
+        return;
+      }
+      setPact({ st: 'asked', id, name: who, k, until: now + (Number.isFinite(d.left) ? Math.max(0, Math.min(PACT.OFFER_MS, d.left)) : PACT.OFFER_MS) });
+      openPact();
+      vibrate([80, 60, 80]);
+      return;
+    }
+    // Todo lo demás solo vale para mi pacto actual
+    if (!p || p.id !== id || p.k !== k) {
+      const e = saved.pactEnd; // se perdió mi respuesta a la traición: la repito
+      if (d.a === 'accept') pactSend('bye', { id, k }, { why: 'cancel' }); // aceptó tarde
+      if (d.a === 'betray' && e && e.k === k && e.id === id) pactSend(e.a, e, { n: e.n });
+      return;
+    }
+    if (d.a === 'accept' && p.st === 'offer') { seekPact(p); pactMet(); }
+    else if (d.a === 'no' && p.st === 'offer') { endPact(); toast(`${who} no aceptó el pacto`); }
+    else if (d.a === 'seal') {
+      if (p.st === 'seek' || p.st === 'offer') sealPact(p);
+      if (saved.pact.st === 'on') pactSend('sealed', p);
+    } else if (d.a === 'sealed' && p.st === 'seek') sealPact(p);
+    else if (d.a === 'bye') {
+      if (p.st === 'on') endPact('El pacto se cortó', d.why === 'dead' ? `${who} murió. Nadie gana nada.` : `${who} se fue de la sala. Nadie gana nada.`);
+      else { endPact(); closePact(); toast(`${who} canceló el pacto`); }
+    } else if (p.st !== 'on') return;
+    else if (d.a === 'share') {
+      const n = Number.isInteger(d.n) ? Math.max(0, Math.min(MAX_SHARE, d.n)) : 0;
+      if (!n || tooSoon('share', id, 300)) return;
+      const x = loseHp(n);
+      if (x) toast(`🩸 Atacaron a ${who}: compartiste −${x} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+    } else if (d.a === 'betray') {
+      const both = !!p.betray, n = loseHp(PACT.STEAL);
+      saved.pactEnd = { k, id, a: both ? 'both' : 'stolen', n };
+      pactSend(saved.pactEnd.a, p, { n });
+      if (both) endPact('Se traicionaron los dos', `Perdiste ${n} HP, y ${who} también.` + died());
+      else endPact(`${who} te traicionó`, `Te robó ${n} HP.` + died());
+    } else if (d.a === 'both' && p.betray) {
+      const n = loseHp(PACT.STEAL);
+      endPact('Se traicionaron los dos', `Perdiste ${n} HP, y ${who} también.` + died());
+    } else if (d.a === 'stolen' && p.betray && now >= p.betray) {
+      const n = Number.isInteger(d.n) ? Math.max(0, Math.min(PACT.STEAL, d.n)) : 0;
+      if (saved.hp > 0) setHp(saved.hp + n);
+      endPact(`Traicionaste a ${who}`, `Le robaste ${n} HP.`);
+    }
+  }
+  const MAX_SHARE = Math.ceil(Math.max(CONFIG.FANG.max, BITE * Math.max(1, ...CONFIG.EVENTS.map(e => e.biteMult || 1)), ...CONFIG.CARDS.map(c => c.dmg || 0)) / 2);
+  function pactMet() {
+    closePact();
+    toast(`🤝 ${saved.pact.name} aceptó: acérquense para sellarlo`);
+    vibrate([80, 60, 80]);
+  }
+
+  // Una vez por segundo, con la pantalla prendida
+  function pactTick(now) {
+    const p = saved.pact;
+    // Si se fue de la sala y su aviso se perdió (en el ataúd sigue en la lista: no cuenta)
+    if (!p || !client || !client.connected || Object.values(players).some(q => q.id === p.id)) goneSince = 0;
+    else if (!goneSince) goneSince = now;
+    if (p && !(saved.hp > 0)) {
+      const on = p.st === 'on';
+      breakPact('dead');
+      if (on) toast(`El pacto con ${p.name} terminó: moriste`);
+      closePact();
+    } else if (p && p.st === 'on' && goneSince && now - goneSince > 15000) {
+      goneSince = 0;
+      endPact('El pacto se cortó', `${p.name} se fue de la sala. Nadie gana nada.`);
+    } else if (p && p.st === 'on') {
+      if (p.betray && now >= p.betray) {
+        if (now > p.until + 60000) endPact('La traición no llegó', `${p.name} no estaba conectado. Nadie gana nada.`);
+        else if (now - betraySentAt > 3000) { betraySentAt = now; pactSend('betray', p); }
+      } else if (now >= p.until) {
+        setHp(saved.hp + PACT.BONUS);
+        endPact('Pacto cumplido', `Vos y ${p.name} fueron leales. Ganaste ${PACT.BONUS} HP.`);
+      }
+    } else if (p && now >= p.until) {
+      endPact();
+      closePact();
+      toast(p.st === 'offer' ? `${p.name} no respondió` : p.st === 'asked' ? `Venció el pacto que te ofreció ${p.name}` : `No se encontraron a tiempo: no hay pacto con ${p.name}`);
+    } else if (p && p.st === 'seek' && pactNear(p)) pactSend('seal', p);
+    else if (p && p.st === 'offer' && now - offerSentAt > 5000) sendOffer(p);
+    renderPact();
+  }
+
+  // ----- Pantalla -----
+  function openPact(view = '') { pactView = view; pactShownAt = Date.now(); $('pactSheet').hidden = false; renderPact(); $('pactSheet').scrollTop = 0; }
+  function closePact() { $('pactSheet').hidden = true; pactView = ''; }
+  function paintBanner(box, title, sub) {
+    const b = box.querySelector('b'), small = box.querySelector('small');
+    if (small.textContent !== sub) small.textContent = sub;
+    const w = box.clientWidth;
+    if (!w || (b.textContent === title && box.dataset.w === String(w))) return;
+    b.textContent = title;
+    box.dataset.w = w;
+    b.style.setProperty('--fit', 1);
+    b.style.setProperty('--fit', Math.min(1, w * .84 / b.getBoundingClientRect().width).toFixed(3));
+  }
+  function renderPact() {
+    const p = saved.pact, left = p ? mmss(p.until - Date.now()) : '', us = p ? `${myName} & ${p.name}` : '';
+    const st = p ? p.st : '';
+    const title = st === 'seek' || st === 'on' ? us : 'Pacto de sangre';
+    const sub = { offer: `Esperando a ${p && p.name} · ${left}`, asked: `${p && p.name} te espera · ${left}`, seek: `Encuéntrense · ${left}`, on: `Pacto de sangre · ${left}` }[st] || '';
+    paintBanner($('pactBanner'), title, sub);
+    if ($('pactSheet').hidden) return;
+
+    const sec = (h, t) => `<section><h3>${h}</h3><p>${t}</p></section>`, big = t => `<p class="big">${esc(t)}</p>`;
+    const lines = (who, what, when) => `<div class="lines"><b>${esc(who)}</b><span>${what}</span><small>${when}</small></div>`;
+    const rules = sec('Dura ' + mins(PACT.MS).replace('min', 'minutos'), 'No se pueden morder, y el daño que recibe uno se reparte entre los dos.') +
+      sec('Si son leales', `Al final ganan ${PACT.BONUS} HP cada uno.`) +
+      sec('Si hay traición', `Estando cerca, uno le roba ${PACT.STEAL} HP al otro. Tarda ${PACT.BETRAY_MS / 1000} s: si en ese rato traicionan los dos, los dos pierden ${PACT.STEAL}.`);
+    let html, no = 'Cerrar', yes = '', why = '', top = title, topSub = sub;
+    if (pactView === 'end' && pactResult) {
+      html = big(pactResult.title) + `<p>${esc(pactResult.text)}</p>`;
+      top = pactResult.name ? `${myName} & ${pactResult.name}` : 'Pacto de sangre'; topSub = '';
+    } else if (!p && pactView === 'pick') {
+      const list = Object.keys(players).map(Number).filter(ch => players[ch].id !== saved.id && !players[ch].off && players[ch].hp > 0);
+      html = big('¿A quién se lo proponés?') + (list.map(ch => `<button class="secondary" data-ch="${ch}">${esc(nameOf(ch))}</button>`).join('') || '<p>No hay nadie más en la sala.</p>');
+      no = 'Cancelar';
+    } else if (!p) {
+      html = sec('Cómo se sella', `Proponéselo a cualquiera de la sala. Si acepta, tienen ${mins(PACT.SEEK_MS)} para encontrarse.`) + rules;
+      no = 'Cancelar'; yes = 'Elegir con quién';
+      why = !(saved.hp > 0) ? 'Estás muerto' : '';
+    } else if (st === 'asked') {
+      // El plazo va abajo, en las tres líneas: en el banner solo queda el título
+      topSub = '';
+      html = lines(p.name, 'te ofrece un pacto', `${left} para responder`) + sec('Cómo se sella', `Si aceptás, tienen ${mins(PACT.SEEK_MS)} para encontrarse.`) + rules;
+      no = 'Rechazar'; yes = 'Aceptar';
+    } else if (st === 'offer') { topSub = ''; html = lines(p.name, 'todavía no respondió', `Le quedan ${left}`) + rules; yes = 'Retirar la propuesta'; }
+    else if (st === 'seek') { topSub = ''; html = lines('Buscá a ' + p.name, 'y acerquen los celulares', `${left} para encontrarse`) + sec('Todavía no hay pacto', 'Hasta que se selle, se pueden morder igual.') + rules; yes = 'Cancelar el pacto'; }
+    else {
+      html = rules;
+      yes = 'Traicionar a ' + p.name;
+      const now = Date.now();
+      if (p.betray) why = now < p.betray ? `Traición en marcha… ${Math.ceil((p.betray - now) / 1000)} s` : `Esperando a que ${p.name} se conecte`;
+      else if (p.until - now < PACT.BETRAY_MS + 5000) why = 'Ya es tarde para traicionar';
+      else if (shieldLeft('bat')) why = 'Sos murciélago';
+      else if (!pactNear(p)) why = `Acercate a ${p.name} para traicionar`;
+    }
+    paintBanner($('pactTop'), top, topSub);
+    const body = $('pactBody');
+    if (body.dataset.html !== html) { body.dataset.html = html; body.innerHTML = html; }
+    $('pactNo').textContent = no;
+    $('pactYes').hidden = !yes;
+    $('pactYes').disabled = !!why;
+    $('pactYes').textContent = why || yes;
+  }
+  // La ventana puede abrirse sola justo cuando el dedo iba a otra cosa: ignora los toques del primer momento
+  const tooFresh = () => Date.now() - pactShownAt < 700;
+  $('pact').addEventListener('click', () => openPact());
+  $('pactSheet').addEventListener('click', e => { if (e.target === $('pactSheet') && !tooFresh()) closePact(); });
+  $('pactBody').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b) offerPact(+b.dataset.ch); });
+  $('pactNo').addEventListener('click', () => {
+    if (tooFresh()) return;
+    if (pactView !== 'end' && saved.pact && saved.pact.st === 'asked') breakPact('no');
+    closePact();
+  });
+  $('pactYes').addEventListener('click', () => {
+    if (tooFresh()) return;
+    const p = saved.pact;
+    if (!p) { openPact('pick'); pactShownAt = 0; return; }
+    if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
+    if (p.st === 'asked') {
+      seekPact(p);
+      pactSend('accept', p);
+      closePact();
+      toast(`🤝 Aceptaste: acercate a ${p.name} para sellarlo`);
+    } else if (p.st === 'offer' || p.st === 'seek') { breakPact('cancel'); closePact(); }
+    else ask(`¿Traicionar a ${p.name}? Le robás hasta ${PACT.STEAL} HP y se corta el pacto. No te podés arrepentir.`, 'Traicionar', () => {
+      const q = saved.pact;
+      if (!q || q.k !== p.k || q.st !== 'on' || q.betray) return;
+      if (!pactNear(q)) { toast(`${q.name} ya no está cerca`); return; }
+      betraySentAt = 0;
+      setPact({ ...q, betray: Date.now() + PACT.BETRAY_MS });
+      closePact();
+    });
+  });
+
   // ---------- Confirmaciones ----------
   let askFn = null;
   function ask(text, yes, fn) {
@@ -1458,7 +1863,7 @@
     if (!b) return;
     const ch = +b.dataset.ch, p = players[ch];
     if (!p) return;
-    ask(`¿Quitar a ${p.name || 'Canal ' + ch} de la lista de todos? Si vuelve a entrar, reaparece con su HP.`, 'Quitar', () => {
+    ask(`¿Quitar a ${p.name || 'Jugador ' + ch} de la lista de todos? Si vuelve a entrar, reaparece con su HP.`, 'Quitar', () => {
       if (players[ch] && players[ch].id === p.id) dropPlayer(ch);
     });
   });
@@ -1471,21 +1876,24 @@
 
   // ---------- Entrar / salir ----------
   async function start() {
+    if ($('start').disabled) return;
     showError('');
     myName = $('name').value.trim();
     if (!myName) { showError('Poné tu nombre para entrar.'); $('name').focus(); return; }
     room = ($('room').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'fiesta');
     $('room').value = room;
-    myCh = +$('channel').value;
-    base = +$('band').value;
+    $('start').disabled = true;
+    $('start').textContent = 'Entrando…';
+    try { await enter(); } finally {
+      $('start').disabled = false;
+      $('start').textContent = 'Entrar a la sala';
+    }
+  }
 
-    const sameGame = saved.room === room && saved.ch === myCh && typeof saved.hp === 'number';
-    Object.assign(saved, { name: myName, room, ch: myCh, band: base });
-    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.game = ''; Object.assign(saved, cleanState()); }
-    if (!sameGame || !validHand()) dealHand(); else buildHand();
-    fresh = sameGame ? 0 : 1;
-    save();
-
+  async function enter() {
+    const sameRoom = saved.room === room;
+    myCh = isChannel(saved.ch) ? saved.ch : 1;
+    // El audio va primero: los celulares solo lo permiten justo después del toque
     try {
       await startAudio();
     } catch (e) {
@@ -1494,12 +1902,27 @@
       return;
     }
 
+    const taken = await scanRoom();
+    myCh = taken ? chooseChannel(taken, sameRoom ? saved.ch : 0) : sameRoom && isChannel(saved.ch) ? saved.ch : 1 + Math.floor(Math.random() * N);
+    if (!myCh) { stopAudio(); showError(FULL); return; }
+
+    const sameGame = sameRoom && typeof saved.hp === 'number';
+    Object.assign(saved, { name: myName, room, ch: myCh });
+    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.game = ''; Object.assign(saved, cleanState()); }
+    // (también si el reloj del celular se atrasó y el reparto quedó en el futuro)
+    if (!sameGame || !(saved.dealtAt <= Date.now())) dealHand(); else buildHand();
+    fresh = sameGame ? 0 : 1;
+    save();
+    tune();
+
     playing = true;
+    applyGain();
     if (sameGame) applyCoffin(); else { saved.ts = Date.now(); save(); }
     $('meName').textContent = myName;
     renderHp();
     renderPlayers();
     renderCards();
+    renderPact();
     $('setup').hidden = true;
     $('run').hidden = false;
     $('biteBar').hidden = false;
@@ -1513,6 +1936,8 @@
   }
 
   function leave() {
+    breakPact('left');
+    closePact();
     playing = false;
     saved.ts = Date.now(); save();
     disconnectNet();
@@ -1530,7 +1955,7 @@
 
   $('start').addEventListener('click', start);
   $('leave').addEventListener('click', leave);
-  $('reset').addEventListener('click', () => { Object.assign(saved, cleanState()); setHp(HP_START); toast('HP reiniciado a 100'); });
+  $('reset').addEventListener('click', () => { breakPact('left'); Object.assign(saved, cleanState()); setHp(HP_START); toast('HP reiniciado a 100'); });
   setInterval(() => { if (playing) { renderBite(); if (!pocketOn) renderCards(); } }, 500);
 
   // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------
