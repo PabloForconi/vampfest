@@ -205,6 +205,8 @@
   #sheet > * { max-width: 520px; }
   #sheetCard { width: min(270px, 70vw, 40vh); margin: auto; }
   #sheetText { margin: 12px 0 16px; }
+  #sheetText b { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 1.1rem; color: #ffe9c9; }
+  #sheetText, #askText, #toast { text-wrap: balance; } /* renglones parejos */
   #closeCard { margin-bottom: 10px; }
   #shields { color: #f4e3a1; font-size: .9rem; margin-top: 6px; }
 
@@ -342,7 +344,7 @@
 
 <div id="sheet" hidden role="dialog" aria-modal="true">
   <div id="sheetCard"></div>
-  <p id="sheetText"></p>
+  <p id="sheetText"><b id="sheetCost"></b><span id="sheetInfo"></span></p>
   <button id="closeCard" class="secondary">Cancelar</button>
   <button id="useCard"></button>
 </div>
@@ -373,7 +375,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.22',            // subirla en cada publicación
+    VERSION: 'v0.23',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -1004,11 +1006,11 @@
   const mins = ms => (ms % 60000 ? ms / 1000 + ' s' : ms / 60000 + ' min');
   // Texto corto (placa) y largo (carta ampliada), armados con los números de CONFIG
   const CARD_TEXT = {
-    poison: c => ['Trampa ' + mins(c.ms), `Durante ${mins(c.ms)} tu sangre está envenenada: quien te muerda pierde ${CONFIG.VENOM.dmg} HP cada ${CONFIG.VENOM.everyMs / 1000} s, ${CONFIG.VENOM.times} veces. Nadie se entera hasta que muerde.`],
+    poison: c => ['Trampa ' + mins(c.ms), `Durante ${mins(c.ms)}, quien te muerda pierde ${CONFIG.VENOM.dmg} HP cada ${CONFIG.VENOM.everyMs / 1000} s, ${CONFIG.VENOM.times} veces. Nadie se entera hasta que muerde.`],
     garlic: c => ['Frena mordidas', `Durante ${mins(c.ms)} nadie te puede morder. No funciona durante la luna de sangre.`],
     stake:  c => [`De cerca ${c.dmg} HP`, `Le saca ${c.dmg} HP al más cercano, pero solo si está muy cerca.`],
     water:  c => [`Salpica ${c.dmg} HP`, `Salpica: les saca ${c.dmg} HP a los ${c.splash} más cercanos.`],
-    cross:  c => ['Frena cartas', `Durante ${mins(c.ms)} las cartas de ataque no te afectan, salvo la bala de plata. No cura ni evita el veneno.`],
+    cross:  c => ['Frena cartas', `Durante ${mins(c.ms)} las cartas de ataque no te afectan, salvo la bala de plata. No evita el veneno.`],
     fang:     c => ['Mordida doble', `Tu próxima mordida saca el doble (hasta ${CONFIG.FANG.max} HP). Tenés ${mins(c.ms)} para usarla, y se gasta aunque te la frenen.`],
     mirror:   c => ['Refleja cartas', `La próxima carta de ataque que te tiren le vuelve al que la tiró. Dura ${mins(c.ms)} y sirve una sola vez. La bala de plata lo rompe.`],
     bat:      c => [`Invisible ${mins(c.ms)}`, `Durante ${mins(c.ms)} nadie te detecta, pero no podés morder ni usar cartas sobre otros.`],
@@ -1048,7 +1050,8 @@
         openCard = c;
         $('sheetCard').className = c.tall ? 'vc-tall' : '';
         $('sheetCard').innerHTML = cardHtml(c);
-        $('sheetText').textContent = `Cuesta ${c.cost} HP. ${CARD_TEXT[c.id](c)[1]}`;
+        $('sheetCost').textContent = `Cuesta ${c.cost} de tu HP`;
+        $('sheetInfo').textContent = CARD_TEXT[c.id](c)[1];
         $('sheet').hidden = false;
         renderCards();
       });
