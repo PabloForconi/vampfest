@@ -112,7 +112,23 @@
   #hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin-bottom: 14px; }
   #hand button { padding: 0; background: none; border-radius: 8px; transition: transform .1s; }
   #hand button:active { transform: scale(.95); }
-  #hand button.off .vc { filter: grayscale(.8) brightness(.6); }
+  /* Estados: lista (a pleno) · dim (en color pero apagada: no alcanza el HP o no hay nadie) ·
+     charging (blanco y negro, el color sube) · active (el color baja mientras dura el efecto) */
+  .vc.dim { filter: brightness(.55); }
+  .vc .vc-gray { filter: grayscale(1) brightness(.5); }
+  .vc .vc-color { clip-path: inset(calc(100% - var(--p, 100%)) 0 0 0); }
+  .vc .vc-line {
+    position: absolute; left: 12%; width: 76%; height: 2px; bottom: calc(20.5% + 79.5% * var(--f, 1));
+    background: #ff4a52; box-shadow: 0 0 8px 2px rgba(255,60,70,.8); display: none;
+  }
+  .vc.charging .vc-line, .vc.active .vc-line { display: block; }
+  .vc.active .vc-line { background: #ffe08a; box-shadow: 0 0 8px 2px rgba(255,210,90,.8); }
+  .vc.charging .vc-plate { filter: grayscale(1) brightness(.7); }
+  .vc.charging .vc-fx { color: #cfc4c0; }
+  .vc.active .vc-fx { color: #ffe08a; }
+  .vc.pop { animation: pop .6s ease-out; }
+  @keyframes pop { 0% { transform: scale(1); filter: brightness(1); } 30% { transform: scale(1.08); filter: brightness(1.7); } 100% { transform: scale(1); filter: brightness(1); } }
+  @media (prefers-reduced-motion: reduce) { .vc.pop { animation: none; } }
   .vc {
     display: block; position: relative; width: 100%; aspect-ratio: 416 / 493; container-type: inline-size;
     font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #ffe9c9;
@@ -287,7 +303,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.11',            // subirla en cada publicación
+    VERSION: 'v0.12',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -301,16 +317,17 @@
     //          splash = a cuántos de los más cercanos les pega
     // Propias: self = efecto sobre uno mismo ('bite' frena mordidas, 'card' frena cartas,
     //          'venom' envenena a quien te muerda), que dura ms
+    // cd = recarga propia de cada carta; en las que duran, empieza cuando termina el efecto
     CARDS: [
-      { id: 'poison', name: 'Veneno',        cost: 15, self: 'venom', ms: 120000 },
-      { id: 'garlic', name: 'Ajo',           cost: 10, self: 'bite', ms: 60000 },
-      { id: 'stake',  name: 'Estaca',        cost: 15, dmg: 25, near: true },
-      { id: 'water',  name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3 },
-      { id: 'cross',  name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000 },
-      { id: 'bullet', name: 'Bala de plata', cost: 20, dmg: 25, pierce: true }
+      { id: 'poison', name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
+      { id: 'garlic', name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000 },
+      { id: 'stake',  name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000 },
+      { id: 'water',  name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000 },
+      { id: 'cross',  name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
+      { id: 'bullet', name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 }
     ],
     VENOM: { dmg: 5, everyMs: 10000, times: 5 }, // al envenenado: −5 HP cada 10 s, 5 veces
-    CARD_COOLDOWN_MS: 20000,     // espera entre cartas (compartida por todas)
+    CARD_GAP_MS: 5000,           // pausa mínima entre dos cartas distintas (para no tirarlas todas juntas)
 
     // Eventos con hora (según el reloj de cada celular, igual para todos)
     EVENTS: [
@@ -677,7 +694,7 @@
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
       } else {
         const card = cardById(d.card);
-        if (!card || !card.dmg || tooSoon('card', id, CONFIG.CARD_COOLDOWN_MS)) return;
+        if (!card || !card.dmg || tooSoon('card-' + card.id + '-', id, card.cd)) return;
         const crossed = shieldLeft('card') > 0;
         if (crossed && !card.pierce && saved.hp > 0) {
           toast(`✝️ El crucifijo frenó: ${card.name}`);
@@ -759,7 +776,12 @@
   // ---------- Cartas ----------
   let openCard = null;
   const shieldLeft = kind => Math.max(0, ((saved.shields && saved.shields[kind]) || 0) - Date.now());
-  const cardWait = () => Math.max(0, Math.min(CONFIG.CARD_COOLDOWN_MS, (saved.cardAt || 0) + CONFIG.CARD_COOLDOWN_MS - Date.now()));
+  // Cuánto falta para volver a usarla, contando lo que le queda de efecto
+  const cardWait = c => {
+    const total = (c.ms || 0) + c.cd;
+    return Math.max(0, Math.min(total, ((saved.cards && saved.cards[c.id]) || 0) + total - Date.now()));
+  };
+  const gapLeft = () => Math.max(0, Math.min(CONFIG.CARD_GAP_MS, (saved.cardAt || 0) + CONFIG.CARD_GAP_MS - Date.now()));
   const mins = ms => (ms % 60000 ? ms / 1000 + ' s' : ms / 60000 + ' min');
   // Texto corto (placa) y largo (carta ampliada), armados con los números de CONFIG
   const CARD_TEXT = {
@@ -772,7 +794,7 @@
   };
   const cardFx = c => CARD_TEXT[c.id](c)[0];
   const cardTargets = c => currentTargets().filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
-  const cardHtml = c => `<div class="vc"><img class="vc-art" src="img/cards/${c.id}.webp" alt=""><img class="vc-plate" src="img/cards/plate.webp" alt="">
+  const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
     <span class="vc-name">${c.name}</span><span class="vc-cost">🩸 ${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
   const handEls = CONFIG.CARDS.map(c => {
@@ -796,22 +818,39 @@
   // Motivo por el que no se puede usar ahora, o '' si se puede
   function cardBlock(c) {
     if (!(saved.hp > 0)) return 'Estás muerto';
-    if (saved.hp <= c.cost) return `Necesitás más de ${c.cost} HP`;
     if (c.self && shieldLeft(c.self) > 0) return 'Ya está activo · ' + mmss(shieldLeft(c.self));
-    if (cardWait() > 0) return `Recargando… ${Math.ceil(cardWait() / 1000)} s`;
+    if (cardWait(c) > 0) return 'Recargando… ' + mmss(cardWait(c));
+    if (gapLeft() > 0) return `Esperá ${Math.ceil(gapLeft() / 1000)} s entre cartas`;
+    if (saved.hp <= c.cost) return `Necesitás más de ${c.cost} HP`;
     if (c.dmg && !target) return 'Nadie cerca';
     if (c.near && !cardTargets(c).length) return 'Acercate más a ' + nameOf(target);
     return '';
   }
 
+  // Pinta el estado de una carta (en la mano o ampliada). Solo toca la página si algo cambió.
+  function paintCard(vc, c) {
+    const on = c.self ? shieldLeft(c.self) : 0, wait = cardWait(c);
+    const state = on ? 'active' : wait ? 'charging' : cardBlock(c) ? 'dim' : 'ready';
+    const frac = on ? on / c.ms : wait ? 1 - wait / c.cd : 1;
+    const f = Math.round(Math.max(0, Math.min(1, frac)) * 200) / 200;
+    if (vc.dataset.state !== state) {
+      const was = vc.dataset.state;
+      vc.dataset.state = state;
+      vc.className = 'vc ' + state + (was === 'charging' ? ' pop' : '');
+    }
+    if (vc.dataset.f !== String(f)) {
+      vc.dataset.f = f;
+      vc.style.setProperty('--p', f * 100 + '%');
+      vc.style.setProperty('--f', f);
+    }
+    const fx = on ? 'Activo ' + mmss(on) : wait ? mmss(wait) : cardFx(c);
+    const el = vc.querySelector('.vc-fx');
+    if (el.textContent !== fx) el.textContent = fx;
+  }
+
   function renderCards() {
-    CONFIG.CARDS.forEach((c, i) => {
-      handEls[i].classList.toggle('off', !!cardBlock(c));
-      const left = c.self ? shieldLeft(c.self) : 0;
-      const fx = left ? 'Activo ' + mmss(left) : cardFx(c);
-      const el = handEls[i].querySelector('.vc-fx');
-      if (el.textContent !== fx) el.textContent = fx;
-    });
+    CONFIG.CARDS.forEach((c, i) => paintCard(handEls[i].firstElementChild, c));
+    if (openCard) paintCard($('sheetCard').firstElementChild, openCard);
     const info = [['venom', '🧪 Tu sangre tiene veneno '], ['bite', '🧄 Ajo '], ['card', '✝️ Crucifijo ']]
       .filter(([k]) => shieldLeft(k) > 0).map(([k, t]) => t + mmss(shieldLeft(k)));
     const sick = saved.venomed;
@@ -841,6 +880,7 @@
       toast({ bite: '🧄 Nadie te puede morder', card: '✝️ Las cartas no te afectan', venom: '🧪 Tu sangre está envenenada. Que te muerdan…' }[c.self]);
     }
     saved.cardAt = Date.now();
+    saved.cards = { ...saved.cards, [c.id]: Date.now() };
     setHp(saved.hp - c.cost); // también guarda
     vibrate(60);
     closeSheet();
@@ -896,6 +936,7 @@
     target = list[0] || 0;
     renderBite();
     if (pocketOn) return;
+    renderCards();
 
     const ol = $('nearest');
     if (!list.length) {
@@ -1034,7 +1075,7 @@
 
     const sameGame = saved.room === room && saved.ch === myCh && typeof saved.hp === 'number';
     Object.assign(saved, { name: myName, room, ch: myCh, band: base });
-    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.shields = {}; saved.cardAt = 0; saved.venomed = null; }
+    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.shields = {}; saved.cardAt = 0; saved.cards = {}; saved.venomed = null; }
     save();
 
     try {
@@ -1081,7 +1122,7 @@
 
   $('start').addEventListener('click', start);
   $('leave').addEventListener('click', leave);
-  $('reset').addEventListener('click', () => { saved.shields = {}; saved.cardAt = 0; saved.venomed = null; setHp(HP_START); toast('HP reiniciado a 100'); });
+  $('reset').addEventListener('click', () => { saved.shields = {}; saved.cardAt = 0; saved.cards = {}; saved.venomed = null; setHp(HP_START); toast('HP reiniciado a 100'); });
   setInterval(() => { if (playing) { renderBite(); if (!pocketOn) renderCards(); } }, 500);
 
   // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------

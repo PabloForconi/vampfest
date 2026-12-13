@@ -37,16 +37,20 @@ La luna llena usa la hora de cada celular, así que todos la ven al mismo tiempo
 
 ### Cartas
 
-Se pagan con HP propio y tienen una espera de 20 s entre una y otra (compartida). Tocás la carta, se agranda con su explicación y confirmás. No podés usar una carta que te mataría.
+Se pagan con HP propio y cada una tiene su propia recarga, más una pausa de 5 s entre dos cartas cualesquiera. Tocás la carta, se agranda con su explicación y confirmás. No podés usar una carta que te mataría.
 
-| Carta | Costo | Efecto |
-|---|---|---|
-| Veneno | 15 | Te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
-| Ajo | 10 | por 1 min nadie te puede morder |
-| Crucifijo | 10 | por 1 min las cartas de ataque no te afectan, salvo la bala de plata |
-| Estaca | 15 | 25 de daño al más cercano, solo si está "muy cerca" |
-| Bala de plata | 20 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo |
-| Agua bendita | 15 | salpica: 10 de daño a los 3 más cercanos |
+| Carta | Costo | Recarga | Efecto |
+|---|---|---|---|
+| Veneno | 15 | 1:00 * | Te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
+| Ajo | 10 | 1:00 * | por 1 min nadie te puede morder |
+| Crucifijo | 10 | 1:00 * | por 1 min las cartas de ataque no te afectan, salvo la bala de plata |
+| Estaca | 15 | 0:45 | 25 de daño al más cercano, solo si está "muy cerca" |
+| Bala de plata | 20 | 1:30 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo |
+| Agua bendita | 15 | 1:00 | salpica: 10 de daño a los 3 más cercanos |
+
+\* Empieza cuando termina el efecto.
+
+Cómo se ven: **a pleno color**, lista. **Blanco y negro con el color subiendo**, recargando. **Color que baja con línea dorada**, efecto activo. **En color pero oscura**, cargada pero no se puede usar ahora (falta HP o no hay nadie cerca).
 
 - El envenenado igual se queda con el HP que succionó. El veneno no se acumula: volver a morder sangre envenenada reinicia la cuenta. Puede matar.
 - El crucifijo no evita ni cura el veneno.
