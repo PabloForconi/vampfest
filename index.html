@@ -41,8 +41,18 @@
   }
   #biteBar[hidden] { display: none; }
   #biteBar button { max-width: 520px; margin: 0 auto; display: block; }
-  .event { text-align: center; font-family: var(--serif); font-weight: 600; border: 1px solid #5f5230; background: rgba(26,22,12,.92); color: #e6d6a6; }
-  .event.on { border-color: #d9bd6a; background: rgba(48,40,18,.94); color: #fff0c4; box-shadow: 0 0 18px rgba(217,189,106,.22); }
+  /* Lunas: banner con el efecto y el tiempo debajo. Antes de empezar se ve apagado */
+  .event { margin: -4px -8px 14px; text-align: center; font-family: var(--serif); font-weight: 600; color: #b9b2aa; }
+  .event[hidden] { display: none; }
+  .event img { display: block; width: 100%; height: auto; filter: grayscale(.7) brightness(.5); }
+  .event p { margin: 2px 0 0; font-size: 1rem; }
+  .event p::first-letter { text-transform: uppercase; }
+  .event.on { color: #f3ead6; }
+  .event.on img { filter: none; animation: rise .9s ease-out; }
+  .event.blood.on { color: #ff8d8d; }
+  @keyframes rise { 0% { transform: scale(.7); filter: brightness(3); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; filter: brightness(1); } }
+  @media (prefers-reduced-motion: reduce) { .event.on img { animation: none; } }
+  body.blood::before { filter: brightness(.6) sepia(1) saturate(6) hue-rotate(-50deg); }
   .version { text-align: center; color: #7a726d; font-size: .75rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .version.debug { color: var(--muted); }
   #install[hidden] { display: none; }
@@ -278,7 +288,7 @@
       <div id="shields" hidden></div>
     </div>
 
-    <div id="event" class="card event" hidden></div>
+    <div id="event" class="event" hidden><img id="eventImg" alt="" width="1000" height="235"><p id="eventText"></p></div>
 
     <div class="card">
       <h2>Más cercanos</h2>
@@ -354,7 +364,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.14',            // subirla en cada publicación
+    VERSION: 'v0.15',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -382,8 +392,9 @@
 
     // Eventos con hora (según el reloj de cada celular, igual para todos)
     EVENTS: [
-      // Luna llena: los primeros 5 minutos de cada media hora, mordidas x2
-      { id: 'moon', name: '🌕 Luna llena', desc: 'mordidas dobles', everyMin: 30, durMin: 5, biteMult: 2 }
+      // everyMin = cada cuánto · atMin = en qué minuto de ese ciclo · durMin = cuánto dura. Banner: img/<id>.webp
+      { id: 'moon',  icon: '🌕', name: 'Luna llena',     desc: 'mordidas ×2', everyMin: 60, atMin: 0,  durMin: 5, biteMult: 2 },
+      { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3 }
     ],
     EVENT_WARN_MS: 60000,        // aviso 1 min antes de que empiece
 
@@ -476,39 +487,39 @@
     const min = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60 + d.getMilliseconds() / 60000;
     let next = null;
     for (const ev of CONFIG.EVENTS) {
-      const into = min % ev.everyMin;
+      const into = (min - ev.atMin + ev.everyMin) % ev.everyMin;
       if (into < ev.durMin) return { active: ev, msLeft: (ev.durMin - into) * 60000 };
       const msTo = (ev.everyMin - into) * 60000;
       if (!next || msTo < next.msTo) next = { ev, msTo };
     }
     return { active: null, next };
   }
+  const eventIcon = () => { const s = eventState(); return s.active ? s.active.icon : ''; };
   const biteMult = () => { const s = eventState(); return (s.active && s.active.biteMult) || 1; };
   const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   let lastEventId = null;
   function renderEvent(now) {
     const s = eventState(now), el = $('event');
-    if (s.active) {
-      el.hidden = false;
-      el.className = 'card event on';
-      el.textContent = `${s.active.name}: ${s.active.desc} · quedan ${mmss(s.msLeft)}`;
-      // Avisar solo cuando empieza mientras jugás (no al entrar con el evento ya en curso)
-      if (lastEventId !== null && lastEventId !== s.active.id) {
-        toast(`${s.active.name}: ${s.active.desc}`);
-        vibrate([100, 60, 100, 60, 300]);
-      }
-      lastEventId = s.active.id;
-    } else {
-      lastEventId = '';
-      if (s.next && s.next.msTo <= CONFIG.EVENT_WARN_MS) {
-        el.hidden = false;
-        el.className = 'card event';
-        el.textContent = `${s.next.ev.name} en ${mmss(s.next.msTo)} · ${s.next.ev.desc}`;
-      } else {
-        el.hidden = true;
-      }
+    const soon = !s.active && s.next && s.next.msTo <= CONFIG.EVENT_WARN_MS ? s.next : null;
+    const ev = s.active || (soon && soon.ev);
+    el.hidden = !ev;
+    document.body.classList.toggle('blood', !!s.active && s.active.id === 'blood'); // tiñe el fondo
+    if (ev) {
+      const cls = 'event ' + ev.id + (s.active ? ' on' : '');
+      if (el.className !== cls) el.className = cls;
+      const img = $('eventImg'), src = `img/${ev.id}.webp`;
+      if (img.getAttribute('src') !== src) { img.src = src; img.alt = ev.name; }
+      $('eventText').textContent = s.active ? `${ev.desc} · quedan ${mmss(s.msLeft)}` : `${ev.name} en ${mmss(soon.msTo)} · ${ev.desc}`;
     }
+    if (s.active) {
+      // Avisar solo cuando empieza mientras jugás (no al entrar con el evento ya en curso)
+      if (lastEventId !== null && lastEventId !== ev.id) {
+        toast(`${ev.icon} ${ev.name}: ${ev.desc}`);
+        vibrate(ev.id === 'blood' ? [300, 100, 300, 100, 600] : [100, 60, 100, 60, 300]);
+      }
+      lastEventId = ev.id;
+    } else lastEventId = '';
   }
 
   // ---------- Veneno ----------
@@ -797,7 +808,7 @@
         const venom = shieldLeft('venom') > 0;
         if (dmg > 0) {
           setHp(saved.hp - dmg);
-          toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' 🌕' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' ' + eventIcon() : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
           hurt();
         }
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
@@ -879,7 +890,7 @@
     if (!target) { btn.disabled = true; sub.textContent = 'Nadie cerca'; return; }
     btn.disabled = false;
     const mult = biteMult();
-    sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} 🌕` : '');
+    sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} ${eventIcon()}` : '');
   }
 
   // ---------- Cartas ----------
@@ -1260,7 +1271,7 @@
     wakeLock = null;
     $('run').hidden = true;
     $('biteBar').hidden = true;
-    document.body.classList.remove('playing');
+    document.body.classList.remove('playing', 'blood');
     $('setup').hidden = false;
   }
 

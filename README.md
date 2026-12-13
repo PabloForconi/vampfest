@@ -28,12 +28,13 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 | Espera entre mordidas | 5 s |
 | **Hambre** (pantalla prendida) | −1 HP cada 30 s: hay que morder para sobrevivir |
 | **Ataúd** (pantalla apagada, app en segundo plano o fuera de la sala) | −1 HP cada 5 s; los demás te ven "en el ataúd" y no te pueden morder |
-| **🌕 Luna llena** | los primeros 5 min de cada media hora (xx:00 y xx:30), mordidas dobles; aviso 1 min antes |
+| **🌕 Luna llena** | a la hora en punto (xx:00), 5 min: mordidas ×2 (20 HP); aviso 1 min antes |
+| **🩸 Luna de sangre** | a la media hora (xx:30), 3 min: mordidas ×3 (30 HP); aviso 1 min antes |
 | Muerto (0 HP) | no puede morder y deja de emitir su tono |
 
 Todos estos números están juntos en el objeto `CONFIG`, al principio del código de `index.html`.
 
-La luna llena usa la hora de cada celular, así que todos la ven al mismo tiempo. El daño de una mordida lo calcula el celular de la víctima.
+Las lunas usan la hora de cada celular, así que todos las ven al mismo tiempo. El daño de una mordida lo calcula el celular de la víctima.
 
 ### Cartas
 
@@ -54,7 +55,7 @@ Cómo se ven: **a pleno color**, lista. **Blanco y negro con el color subiendo**
 
 - El envenenado igual se queda con el HP que succionó. El veneno no se acumula: volver a morder sangre envenenada reinicia la cuenta. Puede matar.
 - El crucifijo no evita ni cura el veneno.
-- El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y la luna llena no lo duplica.
+- El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y las lunas no lo multiplican.
 
 ### Lista de jugadores y partida nueva
 
