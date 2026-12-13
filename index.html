@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#140709">
+<meta name="theme-color" content="#090909">
 <title>Bite Me! · Prueba</title>
 <link rel="preload" as="image" href="img/logo.webp" type="image/webp">
+<link rel="preload" as="image" href="img/bg-top.webp" type="image/webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,84 +17,112 @@
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
   :root {
-    --bg: #140709; --card: #22100f; --line: #3d1c1a; --text: #f3e6e4;
-    --muted: #b39a97; --blood: #e0303a; --blood-dim: #7a1b21; --ok: #5fd38a;
+    /* Tonos medidos del mockup "Interfaz gótica de VampFest" */
+    --bg: #090909; --card: rgba(12,11,11,.88); --line: #2c2827; --line2: #4c4742; --text: #eadfd3;
+    --muted: #a39a94; --blood: #d0202d; --blood-dim: #5c0a11; --ok: #5fd38a;
+    --serif: ui-serif, "New York", Georgia, "Noto Serif", "Times New Roman", serif;
+    /* Botón principal: placa con las esquinas mordidas (se estira en 9 partes) */
+    --plate: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27100%27%20height%3D%27100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23b3121f%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%238d0a15%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%235c060d%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M11%201H89A10%2010%200%200%200%2099%2011V89A10%2010%200%200%200%2089%2099H11A10%2010%200%200%200%201%2089V11A10%2010%200%200%200%2011%201Z%27%20fill%3D%27url(%23g)%27%20stroke%3D%27%23ff5a63%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M15%205H85A10%2010%200%200%200%2095%2015V85A10%2010%200%200%200%2085%2095H15A10%2010%200%200%200%205%2085V15A10%2010%200%200%200%2015%205Z%27%20fill%3D%27none%27%20stroke%3D%27%23d22b38%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fsvg%3E");
+    --plate-off: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27100%27%20height%3D%27100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%235a0910%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%2343060a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%232e0407%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M11%201H89A10%2010%200%200%200%2099%2011V89A10%2010%200%200%200%2089%2099H11A10%2010%200%200%200%201%2089V11A10%2010%200%200%200%2011%201Z%27%20fill%3D%27url(%23g)%27%20stroke%3D%27%23a01c28%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M15%205H85A10%2010%200%200%200%2095%2015V85A10%2010%200%200%200%2085%2095H15A10%2010%200%200%200%205%2085V15A10%2010%200%200%200%2015%205Z%27%20fill%3D%27none%27%20stroke%3D%27%236b0c15%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fsvg%3E");
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
-  body.playing { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+  /* Fondo fijo en dos piezas, para que castillo y cortinas se vean enteros en cualquier alto de pantalla */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: url(img/bg-top.webp) center top / min(100%, 620px) auto no-repeat,
+                url(img/bg-bottom.webp) center bottom / min(100%, 620px) auto no-repeat;
+  }
+  body.playing { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
   #biteBar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, var(--bg) 30%);
+    padding: 22px 16px max(24px, env(safe-area-inset-bottom));
+    background: url(img/bg-bottom.webp) center bottom / min(100%, 620px) auto no-repeat, linear-gradient(transparent, var(--bg) 35%);
   }
   #biteBar[hidden] { display: none; }
   #biteBar button { max-width: 520px; margin: 0 auto; display: block; }
-  .event { text-align: center; font-weight: 600; border-color: #6b5a1a; background: #241f0c; color: #f4e3a1; }
-  .event.on { border-color: #e8c547; background: #3a3210; color: #fff3c4; }
-  .version { text-align: center; color: #5e4744; font-size: .75rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .event { text-align: center; font-family: var(--serif); font-weight: 600; border: 1px solid #5f5230; background: rgba(26,22,12,.92); color: #e6d6a6; }
+  .event.on { border-color: #d9bd6a; background: rgba(48,40,18,.94); color: #fff0c4; box-shadow: 0 0 18px rgba(217,189,106,.22); }
+  .version { text-align: center; color: #7a726d; font-size: .75rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .version.debug { color: var(--muted); }
   #install[hidden] { display: none; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
+    margin: 0; color: var(--text); font-variant-numeric: lining-nums;
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: max(16px, env(safe-area-inset-top)) 16px 32px;
   }
   main { max-width: 520px; margin: 0 auto; }
   header { text-align: center; margin: 0 0 16px; }
   h1 { margin: 0; font-size: 2rem; }
-  h1 img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
+  h1 img { display: block; width: 100%; max-width: 250px; height: auto; margin: 44px auto 0; } /* más abajo, para que asome la luna */
   /* Jugando, el logo va chico para dejarle lugar al juego */
-  body.playing h1 img { max-width: 190px; }
+  body.playing h1 img { max-width: 190px; margin-top: 0; }
   body.playing header { margin-bottom: 10px; }
   body.playing header p { display: none; }
-  header p { margin: 4px 0 0; color: var(--muted); }
-  h2 { font-size: .85rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-  label { display: block; margin-bottom: 14px; color: var(--muted); font-size: .9rem; }
+  header p { margin: 6px 0 0; color: #c9bfb5; font-family: var(--serif); font-size: .72rem; text-transform: uppercase; letter-spacing: .16em; }
+  h2 {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 12px; white-space: nowrap;
+    font: 600 clamp(.72rem, 3.6vw, .88rem)/1.3 var(--serif); color: #d8ccc0; text-transform: uppercase; letter-spacing: .1em;
+  }
+  /* Rombo rojo con su línea, a cada lado del título */
+  h2::before, h2::after { content: ""; flex: none; width: 28px; height: 10px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2728%27%20height%3D%2710%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23a3141f%27%20stop-opacity%3D%270%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23a3141f%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20y%3D%274.5%27%20width%3D%2720%27%20height%3D%271%27%20fill%3D%27url(%23g)%27%2F%3E%3Cpath%20d%3D%27M23%20.5L27%205L23%209.5L19%205Z%27%20fill%3D%27%23a3141f%27%2F%3E%3Cpath%20d%3D%27M23%20.5L27%205H19Z%27%20fill%3D%27%23d43642%27%2F%3E%3C%2Fsvg%3E"); }
+  h2::after { transform: scaleX(-1); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  /* Panel principal: filo rojo arriba y abajo */
+  .card.main {
+    border-color: transparent;
+    background: linear-gradient(#0d0b0b, #0b0a0a) padding-box, linear-gradient(#a3202b, #3a1214 35%, #2a1314 70%, #8a222b) border-box;
+  }
+  label { display: block; margin-bottom: 14px; color: #c9bfb5; font-family: var(--serif); font-size: .95rem; }
   select, input[type=text], input[type=range] { display: block; width: 100%; margin-top: 6px; }
   select, input[type=text] {
-    background: var(--bg); color: var(--text); border: 1px solid var(--line);
-    border-radius: 10px; padding: 12px; font-size: 1rem;
+    background: #100a0a; color: var(--text); border: 1px solid #5a2a2a;
+    border-radius: 10px; padding: 12px; font: 1.05rem var(--serif);
   }
+  select { font-size: .95rem; padding-left: 8px; }
+  select:focus, input[type=text]:focus { outline: none; border-color: var(--blood); box-shadow: 0 0 0 1px var(--blood); }
   input[type=range] { accent-color: var(--blood); }
   .check { display: flex; align-items: center; gap: 10px; color: var(--text); }
   .check input { width: 22px; height: 22px; accent-color: var(--blood); }
   button {
-    width: 100%; border: 0; border-radius: 12px; padding: 16px;
-    font-size: 1.1rem; font-weight: 700; color: #fff; background: var(--blood); cursor: pointer;
+    width: 100%; border: 0; padding: 16px; background: none;
+    font: 600 1.25rem/1.3 var(--serif); color: #f6ebdd; cursor: pointer;
   }
-  button:disabled { background: var(--blood-dim); color: #d9a9ac; cursor: default; }
-  button.secondary { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 600; padding: 12px; }
+  #start, #bite, #useCard, #resumeBtn { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
+  #start:active, #bite:active:enabled, #useCard:active:enabled { filter: brightness(1.2); }
+  #bite:disabled, #useCard:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
+  button.secondary { background: rgba(11,11,11,.88); border: 1px solid var(--line2); border-radius: 14px; color: #ddd2c6; font-size: 1.05rem; font-weight: 500; padding: 12px 8px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .hint { color: var(--muted); font-size: .85rem; margin: 12px 0 0; }
   .error { background: #3a0d10; border-color: var(--blood); color: #ffd6d8; }
 
   .me { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .me strong { font-size: 1.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me strong { font: 600 1.6rem/1.25 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .me small { color: var(--muted); white-space: nowrap; }
-  .hp { margin: 12px 0 4px; height: 28px; border-radius: 14px; background: var(--bg); overflow: hidden; position: relative; }
-  .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #a3121c, var(--blood)); transition: width .3s; }
-  .hp.venomed i { background: linear-gradient(90deg, #1d6b22, #43b649); }
-  .hp b { position: relative; display: block; text-align: center; line-height: 28px; font-size: .95rem; }
+  .hp { margin: 12px 0 4px; height: 30px; border-radius: 15px; background: #050505; overflow: hidden; position: relative; box-shadow: inset 0 0 0 1px #4a1a1d; }
+  .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#b3121f, #7b020d 60%, #8e0a15); border-radius: 15px; box-shadow: inset 0 0 0 1px #ec323d; transition: width .3s; }
+  .hp.venomed i { background: linear-gradient(#2f9436, #1a5c1f 60%, #23702a); box-shadow: inset 0 0 0 1px #6fdc75; }
+  .hp b { position: relative; display: block; text-align: center; font: 600 1.05rem/30px var(--serif); font-variant-numeric: lining-nums; }
   #net { font-size: .8rem; color: var(--muted); }
   #net.on::before { content: "● "; color: var(--ok); }
   #net.off::before { content: "● "; color: var(--blood); }
   #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
 
-  #bite { font-size: 1.3rem; padding: 20px; }
-  #bite small { display: block; font-size: .85rem; font-weight: 500; opacity: .85; }
+  #bite { font-size: 1.6rem; line-height: 1.15; }
+  #bite svg { width: .72em; height: 1em; vertical-align: -.1em; margin-right: .35em; filter: drop-shadow(0 0 5px rgba(255,40,50,.6)); }
+  #bite small { display: block; margin-top: 4px; font-size: .8rem; font-weight: 500; letter-spacing: .1em; opacity: .9; }
 
   ol.list { margin: 0; padding: 0; list-style: none; }
   ol.list li {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 12px 14px; border-radius: 10px; background: var(--bg); margin-bottom: 8px;
+    padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.45); border: 1px solid var(--line); margin-bottom: 8px;
   }
-  ol.list li.empty { color: var(--muted); justify-content: center; font-size: .95rem; }
-  ol.list li.target { outline: 2px solid var(--blood); }
-  .tag { font-size: .8rem; padding: 3px 8px; border-radius: 999px; background: var(--blood-dim); white-space: nowrap; }
-  .tag.hot { background: var(--blood); }
-  .tag.grey { background: #333; color: var(--muted); }
+  ol.list li:last-child { margin-bottom: 0; }
+  ol.list li.empty { color: var(--muted); justify-content: center; font-size: .95rem; font-style: italic; background: none; border-color: transparent; border-top-color: var(--line); border-radius: 0; }
+  ol.list li.target { border-color: var(--blood); background: rgba(60,6,10,.5); }
+  .tag { font-size: .8rem; padding: 3px 8px; border-radius: 999px; background: var(--blood-dim); color: #f3dcd2; white-space: nowrap; }
+  .tag.hot { background: #a80f1b; box-shadow: inset 0 0 0 1px #ec323d; }
+  .tag.grey { background: #232020; color: var(--muted); }
 
   details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
   details[open] summary { margin-bottom: 12px; }
@@ -141,7 +170,7 @@
   .vc .vc-cost { top: 69%; font-size: 8.6cqw; }
   .vc .vc-fx { top: 90%; font-size: 9.6cqw; }
   #sheet {
-    position: fixed; inset: 0; z-index: 15; background: rgba(8,2,3,.95);
+    position: fixed; inset: 0; z-index: 15; background: rgba(5,4,4,.95);
     display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
     padding: 16px 16px max(12px, env(safe-area-inset-bottom)); text-align: center;
   }
@@ -149,19 +178,23 @@
   #sheet > * { max-width: 520px; }
   #sheetCard { width: min(270px, 70vw, 40vh); margin: auto; }
   #sheetText { margin: 12px 0 16px; }
-  #useCard { padding: 20px; }
   #closeCard { margin-bottom: 10px; }
   #shields { color: #f4e3a1; font-size: .9rem; margin-top: 6px; }
 
   #toast {
     position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    background: #000; border: 1px solid var(--blood); color: var(--text); padding: 12px 18px; border-radius: 12px;
+    background: rgba(8,6,6,.97); border: 1px solid #a3202b; color: var(--text); padding: 12px 18px; border-radius: 12px; font-family: var(--serif);
     max-width: 90vw; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20;
   }
   #toast.show { opacity: 1; }
-  body.playing #toast { bottom: calc(116px + env(safe-area-inset-bottom)); width: max-content; } /* arriba del botón de succionar */
-  body.hurt { animation: hurt .5s; }
-  @keyframes hurt { 0%,100% { background: var(--bg); } 30% { background: #5a0b12; } }
+  body.playing #toast { bottom: calc(134px + env(safe-area-inset-bottom)); width: max-content; } /* arriba del botón de succionar */
+  /* Golpe: destello rojo desde los bordes, por encima de todo */
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(150,5,15,.25), rgba(190,10,22,.85));
+  }
+  body.hurt::after { animation: hurt .5s; }
+  @keyframes hurt { 0%,100% { opacity: 0; } 30% { opacity: 1; } }
 
   #pocket {
     position: fixed; inset: 0; background: #000; z-index: 30; touch-action: none;
@@ -191,7 +224,7 @@
 
   <!-- ===== Configuración ===== -->
   <section id="setup">
-    <div class="card">
+    <div class="card main">
       <label>Tu nombre
         <input type="text" id="name" maxlength="16" placeholder="Drácula" autocomplete="nickname">
       </label>
@@ -203,9 +236,9 @@
       </label>
       <label>Banda de frecuencia (todos la misma)
         <select id="band">
-          <option value="18000">18 – 20 kHz · casi inaudible (recomendado)</option>
-          <option value="17000">17 – 19 kHz · más compatible, puede oírse un pitido</option>
-          <option value="19000">19 – 21 kHz · más inaudible, menos compatible</option>
+          <option value="18000">18 – 20 kHz · recomendada</option>
+          <option value="17000">17 – 19 kHz · puede oírse un pitido</option>
+          <option value="19000">19 – 21 kHz · menos compatible</option>
         </select>
       </label>
       <button id="start">Entrar a la sala</button>
@@ -225,7 +258,7 @@
 
   <!-- ===== Juego ===== -->
   <section id="run" hidden>
-    <div class="card">
+    <div class="card main">
       <div class="me">
         <strong id="meName"></strong>
         <small id="meInfo"></small>
@@ -275,7 +308,7 @@
 </main>
 
 <div id="biteBar" hidden>
-  <button id="bite" disabled>🩸 Succionar<small id="biteSub">Nadie cerca</small></button>
+  <button id="bite" disabled><svg viewBox="0 0 18 25" aria-hidden="true"><path d="M9 0C11 6 17 11 17 17a8 8 0 0 1-16 0C1 11 7 6 9 0Z" fill="#f0202f" stroke="#ffb3a8" stroke-width=".9"/><path d="M5 14c-1.600 3-.5 6 2 7" fill="none" stroke="#ff9a9a" stroke-width="1.600" stroke-linecap="round"/></svg>Succionar<small id="biteSub">Nadie cerca</small></button>
 </div>
 
 <div id="sheet" hidden role="dialog" aria-modal="true">
@@ -303,7 +336,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.12',            // subirla en cada publicación
+    VERSION: 'v0.13',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -1004,7 +1037,7 @@
     g.setLineDash([4 * dpr, 4 * dpr]);
     g.beginPath(); g.moveTo(0, y(floor)); g.lineTo(W, y(floor)); g.stroke();
     g.setLineDash([]);
-    g.strokeStyle = '#f3e6e4';
+    g.strokeStyle = '#eadfd3';
     g.lineWidth = 1.5 * dpr;
     g.beginPath();
     const b0 = Math.floor(fLo / binHz), b1 = Math.min(buf.length - 1, Math.ceil(fHi / binHz));
