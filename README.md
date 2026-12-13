@@ -41,14 +41,16 @@ Se pagan con HP propio y tienen una espera de 20 s entre una y otra (compartida)
 
 | Carta | Costo | Efecto |
 |---|---|---|
-| Veneno | 15 | 25 de daño al más cercano |
-| Estaca | 15 | 25 de daño al más cercano |
-| Bala de plata | 15 | 25 de daño al más cercano |
-| Agua bendita | 10 | 15 de daño al más cercano |
+| Veneno | 15 | Te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
 | Ajo | 10 | por 1 min nadie te puede morder |
-| Crucifijo | 10 | por 1 min no te afectan las cartas de otros |
+| Crucifijo | 10 | por 1 min las cartas de ataque no te afectan, salvo la bala de plata |
+| Estaca | 15 | 25 de daño al más cercano, solo si está "muy cerca" |
+| Bala de plata | 20 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo |
+| Agua bendita | 15 | salpica: 10 de daño a los 3 más cercanos |
 
-El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y la luna llena no lo duplica.
+- El envenenado igual se queda con el HP que succionó. El veneno no se acumula: volver a morder sangre envenenada reinicia la cuenta. Puede matar.
+- El crucifijo no evita ni cura el veneno.
+- El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y la luna llena no lo duplica.
 
 ### Instalar en el celular
 
