@@ -364,7 +364,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.15',            // subirla en cada publicación
+    VERSION: 'v0.16',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -393,8 +393,9 @@
     // Eventos con hora (según el reloj de cada celular, igual para todos)
     EVENTS: [
       // everyMin = cada cuánto · atMin = en qué minuto de ese ciclo · durMin = cuánto dura. Banner: img/<id>.webp
-      { id: 'moon',  icon: '🌕', name: 'Luna llena',     desc: 'mordidas ×2', everyMin: 60, atMin: 0,  durMin: 5, biteMult: 2 },
-      { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3 }
+      // biteMult = multiplica la mordida · cardSpeed = velocidad de recarga de las cartas · noGarlic = el ajo no protege
+      { id: 'moon',  icon: '🌕', name: 'Luna llena',     desc: 'mordidas ×2 y cartas rápidas', everyMin: 60, atMin: 0,  durMin: 5, biteMult: 2, cardSpeed: 2 },
+      { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3 y sin ajo', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3, noGarlic: true }
     ],
     EVENT_WARN_MS: 60000,        // aviso 1 min antes de que empiece
 
@@ -496,6 +497,9 @@
   }
   const eventIcon = () => { const s = eventState(); return s.active ? s.active.icon : ''; };
   const biteMult = () => { const s = eventState(); return (s.active && s.active.biteMult) || 1; };
+  const cardSpeed = () => { const s = eventState(); return (s.active && s.active.cardSpeed) || 1; };
+  const MAX_CARD_SPEED = Math.max(1, ...CONFIG.EVENTS.map(e => e.cardSpeed || 1));
+  const garlicOff = () => { const s = eventState(); return !!(s.active && s.active.noGarlic); };
   const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   let lastEventId = null;
@@ -558,6 +562,7 @@
       }
     }
     applyVenom(now);
+    if (lastTick) speedUpCards(now - lastTick);
     lastTick = now;
     saved.ts = now;
     save();
@@ -796,7 +801,7 @@
       if (!id || id === saved.id || !isChannel(d.from)) return;
       if (kind === 'bite') {
         if (tooSoon('bite', id, COOLDOWN_MS)) return;
-        if (shieldLeft('bite') > 0 && saved.hp > 0) {
+        if (shieldLeft('bite') > 0 && !garlicOff() && saved.hp > 0) {
           toast('🧄 El ajo frenó una mordida');
           vibrate(60);
           reply('drain', d.from, { toId: id, amount: 0, blocked: true });
@@ -814,7 +819,7 @@
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
       } else {
         const card = cardById(d.card);
-        if (!card || !card.dmg || tooSoon('card-' + card.id + '-', id, card.cd)) return;
+        if (!card || !card.dmg || tooSoon('card-' + card.id + '-', id, card.cd / MAX_CARD_SPEED)) return;
         const crossed = shieldLeft('card') > 0;
         if (crossed && !card.pierce && saved.hp > 0) {
           toast(`✝️ El crucifijo frenó: ${card.name}`);
@@ -901,12 +906,18 @@
     const total = (c.ms || 0) + c.cd;
     return Math.max(0, Math.min(total, ((saved.cards && saved.cards[c.id]) || 0) + total - Date.now()));
   };
+  // Con luna llena el reloj de las que están recargando corre más rápido (el efecto activo dura lo mismo)
+  function speedUpCards(ms) {
+    const extra = ms * (cardSpeed() - 1);
+    if (!extra || !saved.cards) return;
+    for (const c of CONFIG.CARDS) if (!(c.self && shieldLeft(c.self) > 0) && cardWait(c) > 0) saved.cards[c.id] -= extra;
+  }
   const gapLeft = () => Math.max(0, Math.min(CONFIG.CARD_GAP_MS, (saved.cardAt || 0) + CONFIG.CARD_GAP_MS - Date.now()));
   const mins = ms => (ms % 60000 ? ms / 1000 + ' s' : ms / 60000 + ' min');
   // Texto corto (placa) y largo (carta ampliada), armados con los números de CONFIG
   const CARD_TEXT = {
     poison: c => ['Trampa ' + mins(c.ms), `Durante ${mins(c.ms)} tu sangre está envenenada: quien te muerda pierde ${CONFIG.VENOM.dmg} HP cada ${CONFIG.VENOM.everyMs / 1000} s, ${CONFIG.VENOM.times} veces. Nadie se entera hasta que muerde.`],
-    garlic: c => ['Frena mordidas', `Durante ${mins(c.ms)} nadie te puede morder.`],
+    garlic: c => ['Frena mordidas', `Durante ${mins(c.ms)} nadie te puede morder. No funciona durante la luna de sangre.`],
     stake:  c => [`${c.dmg} · muy cerca`, `Le saca ${c.dmg} HP al más cercano, pero solo si está muy cerca.`],
     water:  c => [`${c.dmg} a cada uno`, `Salpica: les saca ${c.dmg} HP a los ${c.splash} más cercanos.`],
     cross:  c => ['Frena cartas', `Durante ${mins(c.ms)} las cartas de ataque no te afectan, salvo la bala de plata. No cura ni evita el veneno.`],
@@ -938,8 +949,9 @@
   // Motivo por el que no se puede usar ahora, o '' si se puede
   function cardBlock(c) {
     if (!(saved.hp > 0)) return 'Estás muerto';
+    if (c.self === 'bite' && garlicOff()) return 'Anulado por la luna';
     if (c.self && shieldLeft(c.self) > 0) return 'Ya está activo · ' + mmss(shieldLeft(c.self));
-    if (cardWait(c) > 0) return 'Recargando… ' + mmss(cardWait(c));
+    if (cardWait(c) > 0) return 'Recargando… ' + mmss(cardWait(c) / cardSpeed());
     if (gapLeft() > 0) return `Esperá ${Math.ceil(gapLeft() / 1000)} s entre cartas`;
     if (saved.hp <= c.cost) return `Necesitás más de ${c.cost} HP`;
     if (c.dmg && !target) return 'Nadie cerca';
@@ -950,8 +962,9 @@
   // Pinta el estado de una carta (en la mano o ampliada). Solo toca la página si algo cambió.
   function paintCard(vc, c) {
     const on = c.self ? shieldLeft(c.self) : 0, wait = cardWait(c);
-    const state = on ? 'active' : wait ? 'charging' : cardBlock(c) ? 'dim' : 'ready';
-    const frac = on ? on / c.ms : wait ? 1 - wait / c.cd : 1;
+    const off = c.self === 'bite' && garlicOff();
+    const state = on && !off ? 'active' : wait ? 'charging' : cardBlock(c) ? 'dim' : 'ready';
+    const frac = on ? (off ? 0 : on / c.ms) : wait ? 1 - wait / c.cd : 1;
     const f = Math.round(Math.max(0, Math.min(1, frac)) * 200) / 200;
     if (vc.dataset.state !== state) {
       const was = vc.dataset.state;
@@ -963,7 +976,8 @@
       vc.style.setProperty('--p', f * 100 + '%');
       vc.style.setProperty('--f', f);
     }
-    const fx = on ? 'Activo ' + mmss(on) : wait ? mmss(wait) : cardFx(c);
+
+    const fx = off ? 'Sin efecto' : on ? 'Activo ' + mmss(on) : wait ? mmss(wait / cardSpeed()) : cardFx(c);
     const el = vc.querySelector('.vc-fx');
     if (el.textContent !== fx) el.textContent = fx;
   }
@@ -971,7 +985,7 @@
   function renderCards() {
     CONFIG.CARDS.forEach((c, i) => paintCard(handEls[i].firstElementChild, c));
     if (openCard) paintCard($('sheetCard').firstElementChild, openCard);
-    const info = [['venom', '🧪 Tu sangre tiene veneno '], ['bite', '🧄 Ajo '], ['card', '✝️ Crucifijo ']]
+    const info = [['venom', '🧪 Tu sangre tiene veneno '], ['bite', garlicOff() ? '🧄 Ajo anulado ' : '🧄 Ajo '], ['card', '✝️ Crucifijo ']]
       .filter(([k]) => shieldLeft(k) > 0).map(([k, t]) => t + mmss(shieldLeft(k)));
     const sick = saved.venomed;
     if (sick) info.unshift(`☠️ Envenenado: −${CONFIG.VENOM.dmg} HP, ${sick.left} ${sick.left === 1 ? 'vez' : 'veces'} más`);

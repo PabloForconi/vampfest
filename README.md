@@ -28,8 +28,8 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 | Espera entre mordidas | 5 s |
 | **Hambre** (pantalla prendida) | −1 HP cada 30 s: hay que morder para sobrevivir |
 | **Ataúd** (pantalla apagada, app en segundo plano o fuera de la sala) | −1 HP cada 5 s; los demás te ven "en el ataúd" y no te pueden morder |
-| **🌕 Luna llena** | a la hora en punto (xx:00), 5 min: mordidas ×2 (20 HP); aviso 1 min antes |
-| **🩸 Luna de sangre** | a la media hora (xx:30), 3 min: mordidas ×3 (30 HP); aviso 1 min antes |
+| **🌕 Luna llena** | a la hora en punto (xx:00), 5 min: mordidas ×2 (20 HP) y las cartas se recargan el doble de rápido; aviso 1 min antes |
+| **🩸 Luna de sangre** | a la media hora (xx:30), 3 min: mordidas ×3 (30 HP) y el ajo no protege; aviso 1 min antes |
 | Muerto (0 HP) | no puede morder y deja de emitir su tono |
 
 Todos estos números están juntos en el objeto `CONFIG`, al principio del código de `index.html`.
@@ -43,7 +43,7 @@ Se pagan con HP propio y cada una tiene su propia recarga, más una pausa de 5 s
 | Carta | Costo | Recarga | Efecto |
 |---|---|---|---|
 | Veneno | 15 | 1:00 * | Te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
-| Ajo | 10 | 1:00 * | por 1 min nadie te puede morder |
+| Ajo | 10 | 1:00 * | por 1 min nadie te puede morder (no funciona con luna de sangre) |
 | Crucifijo | 10 | 1:00 * | por 1 min las cartas de ataque no te afectan, salvo la bala de plata |
 | Estaca | 15 | 0:45 | 25 de daño al más cercano, solo si está "muy cerca" |
 | Bala de plata | 20 | 1:30 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo |
