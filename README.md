@@ -40,14 +40,22 @@ Las lunas usan la hora de cada celular, así que todos las ven al mismo tiempo. 
 
 Se pagan con HP propio y cada una tiene su propia recarga, más una pausa de 5 s entre dos cartas cualesquiera. Tocás la carta, se agranda con su explicación y confirmás. No podés usar una carta que te mataría.
 
-| Carta | Costo | Recarga | Efecto |
-|---|---|---|---|
-| Veneno | 15 | 1:00 * | Te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
-| Ajo | 10 | 1:00 * | por 1 min nadie te puede morder (no funciona con luna de sangre) |
-| Crucifijo | 10 | 1:00 * | por 1 min las cartas de ataque no te afectan, salvo la bala de plata |
-| Estaca | 15 | 0:45 | 25 de daño al más cercano, solo si está "muy cerca" |
-| Bala de plata | 20 | 1:30 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo |
-| Agua bendita | 15 | 1:00 | salpica: 10 de daño a los 3 más cercanos |
+Hay 12 cartas y a cada jugador le tocan **6 al azar** (2 de ataque, 2 de defensa y 2 especiales). Se reparten al entrar a la sala y en cada partida nueva.
+
+| Carta | Grupo | Costo | Recarga | Efecto |
+|---|---|---|---|---|
+| Estaca | Ataque | 15 | 0:45 | 25 de daño al más cercano, solo si está "muy cerca" |
+| Agua bendita | Ataque | 15 | 1:00 | salpica: 10 de daño a los 3 más cercanos |
+| Bala de plata | Ataque | 20 | 1:30 | 25 de daño al más cercano a cualquier distancia; atraviesa el crucifijo y el espejo |
+| Colmillo | Ataque | 10 | 1:00 * | tu próxima mordida (en 1 min) saca el doble, hasta 40 HP; se gasta aunque la frenen |
+| Ajo | Defensa | 10 | 1:00 * | por 1 min nadie te puede morder (no funciona con luna de sangre) |
+| Crucifijo | Defensa | 10 | 1:00 * | por 1 min las cartas de ataque y la maldición no te afectan, salvo la bala de plata |
+| Espejo | Defensa | 15 | 1:00 * | por 1 min, la próxima carta de ataque o maldición le vuelve al que la tiró (una sola vez) |
+| Murciélago | Defensa | 10 | 1:15 * | por 45 s nadie te detecta (se apaga tu tono), pero no podés morder ni usar cartas sobre otros |
+| Veneno | Especial | 15 | 1:00 * | te lo tomás vos: por 2 min, quien te muerda queda envenenado (−5 HP cada 10 s, 5 veces). Nadie se entera hasta que muerde |
+| Cáliz | Especial | 10 | 0:45 | le das 10 HP al más cercano (no revive muertos) |
+| Maldición | Especial | 10 | 1:00 | el más cercano no puede usar cartas por 30 s |
+| Antídoto | Especial | 5 | 0:45 | te cura el veneno |
 
 \* Empieza cuando termina el efecto.
 

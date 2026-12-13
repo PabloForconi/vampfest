@@ -179,6 +179,8 @@
   .vc .vc-name { top: 57.7%; color: #2b1208; font-size: 7.7cqw; }
   .vc .vc-cost { top: 69%; font-size: 8.6cqw; }
   .vc .vc-fx { top: 90%; font-size: 9.6cqw; }
+  .vc-tall .vc-name { top: 60.7%; }
+  .vc-tall .vc-cost { top: 71%; }
   #sheet {
     position: fixed; inset: 0; z-index: 15; background: rgba(5,4,4,.95);
     display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
@@ -364,7 +366,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.16',            // subirla en cada publicación
+    VERSION: 'v0.17',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -374,19 +376,31 @@
     COFFIN_MS_PER_HP: 5000,      // ataúd: −1 HP cada 5 s (pantalla apagada / fuera)
 
     // Cartas: se pagan con HP propio. El dibujo es img/cards/<id>.webp.
-    // Ataques: dmg = daño al más cercano · near = solo si está "muy cerca" · pierce = atraviesa el crucifijo
-    //          splash = a cuántos de los más cercanos les pega
-    // Propias: self = efecto sobre uno mismo ('bite' frena mordidas, 'card' frena cartas,
-    //          'venom' envenena a quien te muerda), que dura ms
+    // Sobre otros: dmg = daño al más cercano · near = solo si está "muy cerca" · pierce = atraviesa crucifijo y espejo
+    //              splash = a cuántos de los más cercanos les pega · give = HP que le regala
+    //              curse = ms que el otro queda sin poder usar cartas
+    // Propias: self = efecto sobre uno mismo, que dura ms: 'bite' frena mordidas, 'card' frena cartas,
+    //          'venom' envenena a quien te muerda, 'mirror' devuelve la próxima carta, 'bat' te vuelve indetectable,
+    //          'fang' potencia la próxima mordida. 'cure' es al instante: saca el veneno
     // cd = recarga propia de cada carta; en las que duran, empieza cuando termina el efecto
+    // group = para el reparto: cada jugador recibe HAND cartas al azar de cada grupo
+    // tall = dibujo con los carteles un poco más abajo
     CARDS: [
-      { id: 'poison', name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
-      { id: 'garlic', name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000 },
-      { id: 'stake',  name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000 },
-      { id: 'water',  name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000 },
-      { id: 'cross',  name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
-      { id: 'bullet', name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 }
+      { id: 'stake',    group: 'attack',  name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000 },
+      { id: 'water',    group: 'attack',  name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000 },
+      { id: 'bullet',   group: 'attack',  name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 },
+      { id: 'fang',     group: 'attack',  name: 'Colmillo',      cost: 10, self: 'fang', ms: 60000, cd: 60000, tall: true },
+      { id: 'garlic',   group: 'defense', name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000 },
+      { id: 'cross',    group: 'defense', name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
+      { id: 'mirror',   group: 'defense', name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, tall: true },
+      { id: 'bat',      group: 'defense', name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, tall: true },
+      { id: 'poison',   group: 'special', name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
+      { id: 'chalice',  group: 'special', name: 'Cáliz',         cost: 10, give: 10, cd: 45000, tall: true },
+      { id: 'curse',    group: 'special', name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, tall: true },
+      { id: 'antidote', group: 'special', name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, tall: true }
     ],
+    HAND: { attack: 2, defense: 2, special: 2 },
+    FANG: { mult: 2, max: 40 },  // colmillo: multiplica la mordida (se suma a la luna), con este tope de HP
     VENOM: { dmg: 5, everyMs: 10000, times: 5 }, // al envenenado: −5 HP cada 10 s, 5 veces
     CARD_GAP_MS: 5000,           // pausa mínima entre dos cartas distintas (para no tirarlas todas juntas)
 
@@ -548,7 +562,7 @@
   }
 
   // ---------- Tic del juego: hambre, reloj del ataúd y eventos ----------
-  let lastTick = 0, hungerAcc = 0;
+  let lastTick = 0, hungerAcc = 0, batWas = false;
   setInterval(() => {
     if (!playing || document.visibilityState !== 'visible') { lastTick = 0; return; }
     const now = Date.now();
@@ -562,6 +576,11 @@
       }
     }
     applyVenom(now);
+    if (batWas !== shieldLeft('bat') > 0) {
+      batWas = !batWas;
+      applyGain(); // al volver a ser visible, el tono se prende de nuevo
+      if (!batWas) toast('🦇 Volviste a ser visible');
+    }
     if (lastTick) speedUpCards(now - lastTick);
     lastTick = now;
     saved.ts = now;
@@ -586,7 +605,7 @@
 
   function applyGain() {
     if (!gain || !ctx) return;
-    const on = $('emit').checked && saved.hp > 0;
+    const on = $('emit').checked && saved.hp > 0 && !shieldLeft('bat');
     gain.gain.setTargetAtTime(on ? +$('vol').value : 0, ctx.currentTime, 0.05);
   }
   $('emit').addEventListener('change', applyGain);
@@ -705,6 +724,8 @@
     return false;
   }
 
+  const biteDmg = (mult, fang) => fang ? Math.max(BITE * mult, Math.min(CONFIG.FANG.max, BITE * mult * CONFIG.FANG.mult)) : BITE * mult;
+
   function hurt() {
     vibrate([200, 100, 200]);
     document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt');
@@ -751,15 +772,24 @@
     closeSheet();
     $('ask').hidden = true;
     const by = cleanText(d.by, 16);
-    toast('🩸 ¡Partida nueva! ' + (d.id === saved.id ? '' : by ? `La empezó ${by}. ` : '') + `Arrancás con ${HP_START} HP`);
+    toast('🩸 ¡Partida nueva! ' + (d.id === saved.id ? '' : by ? `La empezó ${by}. ` : '') + `Arrancás con ${HP_START} HP y cartas nuevas`);
     vibrate([100, 60, 300]);
   }
+  const cleanState = () => ({ shields: {}, cardAt: 0, cards: {}, venomed: null, cursed: 0 });
   function resetMe() {
-    Object.assign(saved, { shields: {}, cardAt: 0, cards: {}, venomed: null, ts: Date.now() });
+    Object.assign(saved, cleanState(), { ts: Date.now() });
+    dealHand();
     pending.drain = []; pending.hit = [];
     for (const k in lastFrom) delete lastFrom[k];
     cooldownUntil = 0; hungerAcc = 0;
     setHp(HP_START);
+  }
+
+  function curseMe(card) {
+    saved.cursed = Date.now() + card.curse;
+    save();
+    toast(`📕 ¡Te maldijeron! Sin cartas por ${mins(card.curse)}`);
+    hurt();
   }
 
   function onMessage(t, payload, packet) {
@@ -809,28 +839,56 @@
         }
         // El daño lo calcula la víctima con su propio reloj (luna llena incluida)
         const mult = biteMult();
-        const dmg = Math.min(BITE * mult, saved.hp);
+        const fang = d.fang === true && !tooSoon('fang', id, cardById('fang').cd / MAX_CARD_SPEED);
+        const dmg = Math.min(biteDmg(mult, fang), saved.hp);
         const venom = shieldLeft('venom') > 0;
         if (dmg > 0) {
           setHp(saved.hp - dmg);
-          toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' ' + eventIcon() : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
           hurt();
         }
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
       } else {
         const card = cardById(d.card);
-        if (!card || !card.dmg || tooSoon('card-' + card.id + '-', id, card.cd / MAX_CARD_SPEED)) return;
+        if (!card || !targeted(card) || tooSoon('card-' + card.id + '-', id, card.cd / MAX_CARD_SPEED)) return;
+        const alive = saved.hp > 0, hostile = !card.give;
+        let broke = false;
+        if (alive && hostile && shieldLeft('mirror') > 0) {
+          endEffect('mirror'); // sirve una sola vez
+          if (!card.pierce) {
+            toast(`🪞 ¡Tu espejo devolvió ${card.name}!`);
+            vibrate([60, 40, 60]);
+            reply('hit', d.from, { toId: id, card: card.id, amount: 0, mirror: true });
+            return;
+          }
+          broke = true;
+        }
         const crossed = shieldLeft('card') > 0;
-        if (crossed && !card.pierce && saved.hp > 0) {
+        if (alive && hostile && crossed && !card.pierce) {
           toast(`✝️ El crucifijo frenó: ${card.name}`);
           vibrate(60);
           reply('hit', d.from, { toId: id, card: card.id, amount: 0, blocked: true });
           return;
         }
+        if (card.give) {
+          const n = alive ? card.give : 0; // a un muerto no lo revive
+          if (n) {
+            setHp(saved.hp + n);
+            toast(`🍷 ${nameOf(d.from)} te dio ${n} HP`);
+            vibrate(80);
+          }
+          reply('hit', d.from, { toId: id, card: card.id, amount: n });
+          return;
+        }
+        if (card.curse) {
+          if (alive) curseMe(card);
+          reply('hit', d.from, { toId: id, card: card.id, amount: alive ? 1 : 0 });
+          return;
+        }
         const dmg = Math.min(card.dmg, saved.hp);
         if (dmg > 0) {
           setHp(saved.hp - dmg);
-          toast(`💥 ¡${card.name}! −${dmg} HP` + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          toast(`💥 ¡${card.name}! −${dmg} HP` + (broke ? ' · rompió tu espejo' : '') + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
           hurt();
         }
         reply('hit', d.from, { toId: id, card: card.id, amount: dmg });
@@ -839,12 +897,23 @@
       const p = takePending(kind, d);
       if (!p) return;
       const who = cleanText(d.victim, 16) || 'alguien';
-      const max = kind === 'drain' ? BITE * Math.max(1, ...CONFIG.EVENTS.map(e => e.biteMult || 1)) : p.card.dmg;
+      const max = kind === 'drain' ? Math.max(CONFIG.FANG.max, BITE * Math.max(1, ...CONFIG.EVENTS.map(e => e.biteMult || 1))) : p.card.dmg || p.card.give || 1;
       const amount = Number.isFinite(d.amount) ? Math.max(0, Math.min(max, Math.round(d.amount))) : 0;
       if (kind === 'hit') {
         // Un mismo cartel va sumando a todos los alcanzados
-        p.batch.push(d.blocked ? `${who} lo frenó con un crucifijo` : amount ? `${who} −${amount} HP` : `${who} ya no tiene HP`);
-        toast(`💥 ${p.card.name}: ${p.batch.join(' · ')}`);
+        const c = p.card;
+        if (d.mirror === true && !c.give && !c.pierce) {
+          // El espejo me devuelve mi propia carta
+          if (c.curse) { if (saved.hp > 0) curseMe(c); p.batch.push(`${who} tenía un espejo: la maldición te cayó a vos`); }
+          else {
+            const back = Math.min(c.dmg, saved.hp);
+            if (back > 0) { setHp(saved.hp - back); hurt(); }
+            p.batch.push(`🪞 ${who} te la devolvió: −${back} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          }
+        } else if (c.give && amount) p.batch.push(`le diste ${amount} HP a ${who}`);
+        else if (c.curse && amount) p.batch.push(`${who} no puede usar cartas por ${mins(c.curse)}`);
+        else p.batch.push(d.blocked ? `${who} lo frenó con un crucifijo` : amount ? `${who} −${amount} HP` : `${who} ya no tiene HP`);
+        toast(`${c.give ? '🍷' : c.curse ? '📕' : '💥'} ${c.name}: ${p.batch.join(' · ')}`);
       } else if (d.blocked) toast(`🧄 ${who} tiene ajo: no lo pudiste morder`);
       else if (!amount) toast(`${who} ya no tiene HP`);
       else {
@@ -878,10 +947,11 @@
   }
 
   $('bite').addEventListener('click', () => {
-    if (!target || Date.now() < cooldownUntil || !(saved.hp > 0)) return;
+    if (!target || Date.now() < cooldownUntil || !(saved.hp > 0) || shieldLeft('bat')) return;
     if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
     pending.drain.push({ id: (players[target] || {}).id, until: Date.now() + CONFIG.REPLY_MS });
-    client.publish(topic('bite/' + target), JSON.stringify({ from: myCh, id: saved.id }));
+    client.publish(topic('bite/' + target), JSON.stringify({ from: myCh, id: saved.id, fang: shieldLeft('fang') > 0 }));
+    if (shieldLeft('fang')) endEffect('fang'); // se gasta aunque la frenen
     cooldownUntil = Date.now() + COOLDOWN_MS;
     vibrate(40);
     renderBite();
@@ -891,16 +961,26 @@
     const btn = $('bite'), sub = $('biteSub');
     const wait = cooldownUntil - Date.now();
     if (!(saved.hp > 0)) { btn.disabled = true; sub.textContent = 'Estás muerto'; return; }
+    if (shieldLeft('bat')) { btn.disabled = true; sub.textContent = 'Sos murciélago · ' + mmss(shieldLeft('bat')); return; }
     if (wait > 0) { btn.disabled = true; sub.textContent = `Recargando… ${Math.ceil(wait / 1000)} s`; return; }
     if (!target) { btn.disabled = true; sub.textContent = 'Nadie cerca'; return; }
     btn.disabled = false;
-    const mult = biteMult();
-    sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} ${eventIcon()}` : '');
+    const fang = shieldLeft('fang') > 0, mult = biteDmg(biteMult(), fang) / BITE;
+    sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} ${eventIcon()}${fang ? '🦷' : ''}` : '');
   }
 
   // ---------- Cartas ----------
   let openCard = null;
   const shieldLeft = kind => Math.max(0, ((saved.shields && saved.shields[kind]) || 0) - Date.now());
+  const cursedLeft = () => Math.max(0, (saved.cursed || 0) - Date.now());
+  const targeted = c => !!(c.dmg || c.give || c.curse);
+  // Corta un efecto antes de tiempo: la recarga empieza ahí mismo
+  function endEffect(kind) {
+    const c = CONFIG.CARDS.find(c => c.self === kind);
+    saved.shields = { ...saved.shields, [kind]: 0 };
+    saved.cards = { ...saved.cards, [c.id]: Date.now() - c.ms };
+    save();
+  }
   // Cuánto falta para volver a usarla, contando lo que le queda de efecto
   const cardWait = c => {
     const total = (c.ms || 0) + c.cd;
@@ -921,27 +1001,53 @@
     stake:  c => [`${c.dmg} · muy cerca`, `Le saca ${c.dmg} HP al más cercano, pero solo si está muy cerca.`],
     water:  c => [`${c.dmg} a cada uno`, `Salpica: les saca ${c.dmg} HP a los ${c.splash} más cercanos.`],
     cross:  c => ['Frena cartas', `Durante ${mins(c.ms)} las cartas de ataque no te afectan, salvo la bala de plata. No cura ni evita el veneno.`],
-    bullet: c => [`${c.dmg} · perfora`, `Le saca ${c.dmg} HP al más cercano, aunque esté lejos, y atraviesa el crucifijo.`]
+    fang:     c => ['Mordida doble', `Tu próxima mordida saca el doble (hasta ${CONFIG.FANG.max} HP). Tenés ${mins(c.ms)} para usarla, y se gasta aunque te la frenen.`],
+    mirror:   c => ['Refleja cartas', `La próxima carta de ataque que te tiren le vuelve al que la tiró. Dura ${mins(c.ms)} y sirve una sola vez. La bala de plata lo rompe.`],
+    bat:      c => [`Invisible ${mins(c.ms)}`, `Durante ${mins(c.ms)} nadie te detecta, pero no podés morder ni usar cartas sobre otros.`],
+    chalice:  c => [`Das ${c.give} HP`, `Le regala ${c.give} HP al jugador más cercano.`],
+    curse:    c => [`Sin cartas ${mins(c.curse)}`, `El más cercano no puede usar cartas por ${mins(c.curse)}.`],
+    antidote: c => ['Cura el veneno', 'Te saca el veneno al instante. Solo se puede usar si estás envenenado.'],
+    bullet: c => [`${c.dmg} · perfora`, `Le saca ${c.dmg} HP al más cercano, aunque esté lejos, y atraviesa el crucifijo y el espejo.`]
   };
   const cardFx = c => CARD_TEXT[c.id](c)[0];
   const cardTargets = c => currentTargets().filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
   const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
     <span class="vc-name">${c.name}</span><span class="vc-cost">🩸 ${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
-  const handEls = CONFIG.CARDS.map(c => {
-    const b = document.createElement('button');
-    b.setAttribute('aria-label', `${c.name}: cuesta ${c.cost} HP, ${cardFx(c)}`);
-    b.innerHTML = cardHtml(c);
-    b.addEventListener('click', () => {
-      openCard = c;
-      $('sheetCard').innerHTML = cardHtml(c);
-      $('sheetText').textContent = `Cuesta ${c.cost} HP. ${CARD_TEXT[c.id](c)[1]}`;
-      $('sheet').hidden = false;
-      renderCards();
+  // La mano: cartas al azar de cada grupo, en el orden de CONFIG.CARDS. Se reparte al entrar y en cada partida nueva.
+  const cardGroups = Object.keys(CONFIG.HAND);
+  const myCards = () => CONFIG.CARDS.filter(c => saved.hand.includes(c.id));
+  const validHand = () => Array.isArray(saved.hand) &&
+    cardGroups.every(g => CONFIG.CARDS.filter(c => c.group === g && saved.hand.includes(c.id)).length === CONFIG.HAND[g]);
+  let handEls = [];
+  function dealHand() {
+    saved.hand = cardGroups.flatMap(g => {
+      const pool = CONFIG.CARDS.filter(c => c.group === g).map(c => c.id), out = [];
+      while (out.length < CONFIG.HAND[g] && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      return out;
     });
-    $('hand').appendChild(b);
-    return b;
-  });
+    save();
+    buildHand();
+  }
+  function buildHand() {
+    $('hand').textContent = '';
+    handEls = myCards().map(c => {
+      const b = document.createElement('button');
+      b.className = c.tall ? 'vc-tall' : '';
+      b.setAttribute('aria-label', `${c.name}: cuesta ${c.cost} HP, ${cardFx(c)}`);
+      b.innerHTML = cardHtml(c);
+      b.addEventListener('click', () => {
+        openCard = c;
+        $('sheetCard').className = c.tall ? 'vc-tall' : '';
+        $('sheetCard').innerHTML = cardHtml(c);
+        $('sheetText').textContent = `Cuesta ${c.cost} HP. ${CARD_TEXT[c.id](c)[1]}`;
+        $('sheet').hidden = false;
+        renderCards();
+      });
+      $('hand').appendChild(b);
+      return { c, vc: b.firstElementChild };
+    });
+  }
   const closeSheet = () => { openCard = null; $('sheet').hidden = true; };
   $('closeCard').addEventListener('click', closeSheet);
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -949,12 +1055,15 @@
   // Motivo por el que no se puede usar ahora, o '' si se puede
   function cardBlock(c) {
     if (!(saved.hp > 0)) return 'Estás muerto';
+    if (cursedLeft() > 0) return 'Estás maldito · ' + mmss(cursedLeft());
     if (c.self === 'bite' && garlicOff()) return 'Anulado por la luna';
     if (c.self && shieldLeft(c.self) > 0) return 'Ya está activo · ' + mmss(shieldLeft(c.self));
     if (cardWait(c) > 0) return 'Recargando… ' + mmss(cardWait(c) / cardSpeed());
     if (gapLeft() > 0) return `Esperá ${Math.ceil(gapLeft() / 1000)} s entre cartas`;
     if (saved.hp <= c.cost) return `Necesitás más de ${c.cost} HP`;
-    if (c.dmg && !target) return 'Nadie cerca';
+    if (c.self === 'cure' && !saved.venomed) return 'No estás envenenado';
+    if (targeted(c) && shieldLeft('bat')) return 'Sos murciélago · ' + mmss(shieldLeft('bat'));
+    if (targeted(c) && !target) return 'Nadie cerca';
     if (c.near && !cardTargets(c).length) return 'Acercate más a ' + nameOf(target);
     return '';
   }
@@ -983,10 +1092,11 @@
   }
 
   function renderCards() {
-    CONFIG.CARDS.forEach((c, i) => paintCard(handEls[i].firstElementChild, c));
+    for (const h of handEls) paintCard(h.vc, h.c);
     if (openCard) paintCard($('sheetCard').firstElementChild, openCard);
-    const info = [['venom', '🧪 Tu sangre tiene veneno '], ['bite', garlicOff() ? '🧄 Ajo anulado ' : '🧄 Ajo '], ['card', '✝️ Crucifijo ']]
+    const info = [['venom', '🧪 Tu sangre tiene veneno '], ['bite', garlicOff() ? '🧄 Ajo anulado ' : '🧄 Ajo '], ['card', '✝️ Crucifijo '], ['mirror', '🪞 Espejo '], ['bat', '🦇 Invisible '], ['fang', '🦷 Colmillo listo ']]
       .filter(([k]) => shieldLeft(k) > 0).map(([k, t]) => t + mmss(shieldLeft(k)));
+    if (cursedLeft() > 0) info.unshift('📕 Maldito: sin cartas ' + mmss(cursedLeft()));
     const sick = saved.venomed;
     if (sick) info.unshift(`☠️ Envenenado: −${CONFIG.VENOM.dmg} HP, ${sick.left} ${sick.left === 1 ? 'vez' : 'veces'} más`);
     $('hpBox').classList.toggle('venomed', !!sick);
@@ -995,23 +1105,26 @@
     if (openCard) {
       const why = cardBlock(openCard);
       $('useCard').disabled = !!why;
-      $('useCard').textContent = why || (openCard.dmg ? 'Usar en ' + cardTargets(openCard).map(nameOf).join(', ') : openCard.self === 'venom' ? 'Tomar el veneno' : 'Protegerme');
+      $('useCard').textContent = why || (targeted(openCard) ? (openCard.give ? `Dar ${openCard.give} HP a ` : openCard.curse ? 'Maldecir a ' : 'Usar en ') + cardTargets(openCard).map(nameOf).join(', ') : { venom: 'Tomar el veneno', cure: 'Tomar el antídoto', bat: 'Volverme murciélago', fang: 'Afilar el colmillo' }[openCard.self] || 'Protegerme');
     }
   }
 
   $('useCard').addEventListener('click', () => {
     const c = openCard;
     if (!c || cardBlock(c)) return;
-    if (c.dmg) {
+    if (targeted(c)) {
       if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
       const until = Date.now() + CONFIG.REPLY_MS, batch = [];
       for (const ch of cardTargets(c)) {
         pending.hit.push({ card: c, id: (players[ch] || {}).id, until, batch });
         client.publish(topic('card/' + ch), JSON.stringify({ from: myCh, id: saved.id, card: c.id }));
       }
+    } else if (c.self === 'cure') {
+      saved.venomed = null;
+      toast('🌿 Te curaste del veneno');
     } else {
       saved.shields = { ...saved.shields, [c.self]: Date.now() + c.ms };
-      toast({ bite: '🧄 Nadie te puede morder', card: '✝️ Las cartas no te afectan', venom: '🧪 Tu sangre está envenenada. Que te muerdan…' }[c.self]);
+      toast({ bite: '🧄 Nadie te puede morder', card: '✝️ Las cartas no te afectan', venom: '🧪 Tu sangre está envenenada. Que te muerdan…', mirror: '🪞 La próxima carta le vuelve al que la tire', bat: '🦇 Nadie te detecta', fang: '🦷 Tu próxima mordida saca el doble' }[c.self]);
     }
     saved.cardAt = Date.now();
     saved.cards = { ...saved.cards, [c.id]: Date.now() };
@@ -1096,6 +1209,7 @@
       let msg;
       if (!$('emit').checked) msg = 'No estás emitiendo: solo escuchás.';
       else if (!(saved.hp > 0)) msg = 'Estás muerto: tu tono está apagado.';
+      else if (shieldLeft('bat')) msg = 'Sos murciélago: tu tono está apagado.';
       else if (self > 25) msg = `✅ Tu micrófono capta tu propio tono (${self.toFixed(0)} dB).`;
       else if (self > 10) msg = `⚠️ Tu propio tono se capta débil (${self.toFixed(0)} dB).`;
       else msg = `❌ Tu micrófono no capta tu propio tono (${self.toFixed(0)} dB).`;
@@ -1242,7 +1356,8 @@
 
     const sameGame = saved.room === room && saved.ch === myCh && typeof saved.hp === 'number';
     Object.assign(saved, { name: myName, room, ch: myCh, band: base });
-    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.shields = {}; saved.cardAt = 0; saved.cards = {}; saved.venomed = null; saved.game = ''; }
+    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.game = ''; Object.assign(saved, cleanState()); }
+    if (!sameGame || !validHand()) dealHand(); else buildHand();
     fresh = sameGame ? 0 : 1;
     save();
 
@@ -1291,7 +1406,7 @@
 
   $('start').addEventListener('click', start);
   $('leave').addEventListener('click', leave);
-  $('reset').addEventListener('click', () => { saved.shields = {}; saved.cardAt = 0; saved.cards = {}; saved.venomed = null; setHp(HP_START); toast('HP reiniciado a 100'); });
+  $('reset').addEventListener('click', () => { Object.assign(saved, cleanState()); setHp(HP_START); toast('HP reiniciado a 100'); });
   setInterval(() => { if (playing) { renderBite(); if (!pocketOn) renderCards(); } }, 500);
 
   // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------
