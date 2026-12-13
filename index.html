@@ -191,7 +191,7 @@
   }
   #sheet[hidden], #ask[hidden] { display: none; }
   /* Con algo abierto encima, el fondo no se mueve (ver también "Trabar el fondo" en el script) */
-  html:has(#sheet:not([hidden]), #ask:not([hidden]), #pocket:not([hidden]), #resume:not([hidden])) { overflow: hidden; }
+  html:has(#sheet:not([hidden]), #ask:not([hidden]), #pocket:not([hidden]), #resume:not([hidden]), #rotate:not([hidden])) { overflow: hidden; }
   #sheet, #ask, #resume { overflow-y: auto; overscroll-behavior: contain; }
   #ask {
     position: fixed; inset: 0; z-index: 35; background: rgba(5,4,4,.9);
@@ -235,6 +235,19 @@
   #pocket p { color: #1d1d1d; font-size: .8rem; margin: 4px; }
   #pocket p.hold { color: #555; }
 
+  /* Aviso de girar el celular (o de que no es para PC). Debajo del modo bolsillo: ahí la pantalla sigue negra */
+  #rotate {
+    position: fixed; inset: 0; z-index: 29; background: var(--bg); text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px;
+  }
+  #rotate[hidden], #rotate [hidden] { display: none; }
+  #rotate svg { width: 104px; height: 104px; overflow: visible; }
+  #rotate.turn .tel { transform-origin: 60px 60px; animation: turn 2.4s cubic-bezier(.6, 0, .3, 1) infinite; }
+  @keyframes turn { 0%, 18% { transform: rotate(-90deg); } 50%, 82% { transform: rotate(0); } 100% { transform: rotate(-90deg); } }
+  @media (prefers-reduced-motion: reduce) { #rotate.turn .tel { animation: none; } }
+  #rotate p { margin: 0; font: 600 1.6rem/1.25 var(--serif); }
+  #rotate small { font-size: .95rem; line-height: 1.45; max-width: 340px; color: var(--muted); text-wrap: balance; }
+  #rotate button { width: auto; padding: 12px 22px; }
   #resume {
     position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.85);
     display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -357,6 +370,15 @@
   </div>
 </div>
 
+<div id="rotate" hidden>
+  <svg viewBox="0 0 120 120" fill="none" stroke="#d0202d" stroke-width="5" stroke-linecap="round" aria-hidden="true">
+    <g class="tel"><rect x="34" y="12" width="52" height="96" rx="9"/><path d="M54 97h12"/></g>
+  </svg>
+  <p id="rotateTitle"></p>
+  <button id="rotateBtn" class="secondary" hidden>Jugar en pantalla completa</button>
+  <small id="rotateInfo" hidden></small>
+</div>
+
 <div id="pocket" hidden>
   <p id="pocketHp"></p>
   <p class="hold">Mantené apretado para salir</p>
@@ -375,7 +397,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.23',            // subirla en cada publicación
+    VERSION: 'v0.24',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -1296,8 +1318,8 @@
     pocketOn = on;
     $('pocket').hidden = !on;
     if (on) {
-      const el = document.documentElement;
-      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      if (canLock) lockPortrait().catch(() => {});
+      else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
       requestWakeLock();
     } else if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
@@ -1343,12 +1365,54 @@
   // ---------- Trabar el fondo ----------
   // En iPhone no alcanza con el CSS: arrastrar sobre la ventana movería la página de atrás.
   // Solo se deja arrastrar si la propia ventana no entra en la pantalla.
-  for (const id of ['sheet', 'ask', 'pocket', 'resume']) {
+  for (const id of ['sheet', 'ask', 'pocket', 'resume', 'rotate']) {
     const el = $(id);
     el.addEventListener('touchmove', e => {
       if (e.cancelable && el.scrollHeight <= el.clientHeight) e.preventDefault();
     }, { passive: false });
   }
+
+  // ---------- Solo celular y solo vertical ----------
+  // La partida no se pausa con el aviso puesto: es en vivo, te pueden morder igual (pero no cuenta como ataúd).
+  // Para probar en una PC: agregar ?pc a la dirección.
+  const isPhone = matchMedia('(pointer: coarse)').matches || /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+  const allowPc = new URLSearchParams(location.search).has('pc');
+  // Se mira la pantalla y no la ventana: con el teclado abierto la ventana queda más ancha que alta
+  const isSideways = () => {
+    const so = screen.orientation;
+    if (so && so.type) return so.type.startsWith('landscape');
+    if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
+    return matchMedia('(orientation: landscape)').matches;
+  };
+  const root = document.documentElement;
+  // Android deja fijar la orientación en pantalla completa; Safari de iPhone no
+  let canLock = !!(root.requestFullscreen && screen.orientation && screen.orientation.lock);
+  function checkRotate() {
+    const pc = !isPhone && !allowPc, turn = isPhone && isSideways();
+    $('rotate').hidden = !pc && !turn;
+    $('rotate').classList.toggle('turn', turn);
+    $('rotateTitle').textContent = pc ? 'Bite Me! se juega con el celular' : 'Girá el celular';
+    $('rotateBtn').hidden = pc || !canLock;
+    $('rotateInfo').hidden = !pc && canLock;
+    $('rotateInfo').textContent = pc
+      ? 'Abrí esta dirección en tu teléfono: ' + location.host + location.pathname
+      : 'Si no gira, desactivá el bloqueo de rotación.';
+  }
+  const lockPortrait = async () => {
+    await root.requestFullscreen({ navigationUI: 'hide' });
+    await screen.orientation.lock('portrait');
+  };
+  $('rotateBtn').addEventListener('click', async () => {
+    try { await lockPortrait(); } catch (_) {
+      canLock = false; // este navegador no lo permite: queda como en iPhone
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+    checkRotate();
+  });
+  window.addEventListener('resize', checkRotate);
+  window.addEventListener('orientationchange', checkRotate);
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', checkRotate);
+  checkRotate();
 
   // ---------- Confirmaciones ----------
   let askFn = null;
