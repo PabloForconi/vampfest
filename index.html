@@ -119,7 +119,7 @@
   #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
 
   #bite { font-size: 1.6rem; line-height: 1.15; }
-  #bite svg { width: .72em; height: 1em; vertical-align: -.1em; margin-right: .35em; filter: drop-shadow(0 0 5px rgba(255,40,50,.6)); }
+  #bite img { width: auto; height: 1em; vertical-align: -.1em; margin-right: .35em; filter: drop-shadow(0 0 5px rgba(255,40,50,.6)); }
   #bite small { display: block; margin-top: 4px; font-size: .8rem; font-weight: 500; letter-spacing: .1em; opacity: .9; }
 
   ol.list { margin: 0; padding: 0; list-style: none; }
@@ -178,6 +178,7 @@
   .vc span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; line-height: 1; white-space: nowrap; }
   .vc .vc-name { top: 57.7%; color: #2b1208; font-size: 7.7cqw; }
   .vc .vc-cost { top: 69%; font-size: 8.6cqw; }
+  .vc .vc-cost img { position: static; display: inline-block; height: 1.15em; width: auto; vertical-align: -.2em; margin-right: .35em; }
   .vc .vc-fx { top: 90%; font-size: 9.6cqw; }
   .vc-tall .vc-name { top: 60.7%; }
   .vc-tall .vc-cost { top: 71%; }
@@ -330,7 +331,7 @@
 </main>
 
 <div id="biteBar" hidden>
-  <button id="bite" disabled><svg viewBox="0 0 18 25" aria-hidden="true"><path d="M9 0C11 6 17 11 17 17a8 8 0 0 1-16 0C1 11 7 6 9 0Z" fill="#f0202f" stroke="#ffb3a8" stroke-width=".9"/><path d="M5 14c-1.600 3-.5 6 2 7" fill="none" stroke="#ff9a9a" stroke-width="1.600" stroke-linecap="round"/></svg>Succionar<small id="biteSub">Nadie cerca</small></button>
+  <button id="bite" disabled><img src="img/drop.svg" alt="">Succionar<small id="biteSub">Nadie cerca</small></button>
 </div>
 
 <div id="sheet" hidden role="dialog" aria-modal="true">
@@ -366,7 +367,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.17',            // subirla en cada publicación
+    VERSION: 'v0.18',            // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -1012,7 +1013,7 @@
   const cardFx = c => CARD_TEXT[c.id](c)[0];
   const cardTargets = c => currentTargets().filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
   const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
-    <span class="vc-name">${c.name}</span><span class="vc-cost">🩸 ${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
+    <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop.svg" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
   // La mano: cartas al azar de cada grupo, en el orden de CONFIG.CARDS. Se reparte al entrar y en cada partida nueva.
   const cardGroups = Object.keys(CONFIG.HAND);
