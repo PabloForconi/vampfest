@@ -35,6 +35,21 @@ Todos estos números están juntos en el objeto `CONFIG`, al principio del códi
 
 La luna llena usa la hora de cada celular, así que todos la ven al mismo tiempo. El daño de una mordida lo calcula el celular de la víctima.
 
+### Cartas
+
+Se pagan con HP propio y tienen una espera de 20 s entre una y otra (compartida). Tocás la carta, se agranda con su explicación y confirmás. No podés usar una carta que te mataría.
+
+| Carta | Costo | Efecto |
+|---|---|---|
+| Veneno | 15 | 25 de daño al más cercano |
+| Estaca | 15 | 25 de daño al más cercano |
+| Bala de plata | 15 | 25 de daño al más cercano |
+| Agua bendita | 10 | 15 de daño al más cercano |
+| Ajo | 10 | por 1 min nadie te puede morder |
+| Crucifijo | 10 | por 1 min no te afectan las cartas de otros |
+
+El daño de las cartas no se suma a tu HP (a diferencia de la mordida) y la luna llena no lo duplica.
+
 ### Instalar en el celular
 
 En Android aparece un botón **📲 Agregar a la pantalla de inicio** en la pantalla de entrada. En iPhone: **Compartir → Agregar a inicio**. Se abre a pantalla completa, con ícono propio.

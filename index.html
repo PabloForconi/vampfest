@@ -107,6 +107,33 @@
   canvas { width: 100%; height: 160px; display: block; background: var(--bg); border-radius: 10px; margin-top: 8px; }
   #info, #selfcheck { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
 
+  /* Cartas: el arte es un solo atlas de 3x2; los textos van encima como texto real */
+  #hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin-bottom: 14px; }
+  #hand button { padding: 0; background: none; border-radius: 8px; transition: transform .1s; }
+  #hand button:active { transform: scale(.95); }
+  #hand button.off .vc { filter: grayscale(.8) brightness(.6); }
+  .vc {
+    display: block; position: relative; width: 100%; aspect-ratio: 424 / 507; container-type: inline-size;
+    background: url(img/cards.webp) var(--x) var(--y) / 300% 200% no-repeat;
+    font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #ffe9c9;
+  }
+  .vc span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; line-height: 1; white-space: nowrap; }
+  .vc .vc-name { top: 56.7%; color: #2b1208; font-size: 7.7cqw; }
+  .vc .vc-cost { top: 67.7%; font-size: 8.6cqw; }
+  .vc .vc-fx { top: 87.6%; font-size: 9.6cqw; }
+  #sheet {
+    position: fixed; inset: 0; z-index: 15; background: rgba(8,2,3,.95);
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: 16px 16px max(12px, env(safe-area-inset-bottom)); text-align: center;
+  }
+  #sheet[hidden] { display: none; }
+  #sheet > * { max-width: 520px; }
+  #sheetCard { width: min(270px, 70vw, 40vh); margin: auto; }
+  #sheetText { margin: 12px 0 16px; }
+  #useCard { padding: 20px; }
+  #closeCard { margin-bottom: 10px; }
+  #shields { color: #f4e3a1; font-size: .9rem; margin-top: 6px; }
+
   #toast {
     position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: #000; border: 1px solid var(--blood); color: var(--text); padding: 12px 18px; border-radius: 12px;
@@ -186,6 +213,7 @@
       <div class="hp"><i id="hpBar"></i><b id="hpText"></b></div>
       <div id="dead" hidden>☠️ Moriste</div>
       <span id="net" class="off">Conectando…</span>
+      <div id="shields" hidden></div>
     </div>
 
     <div id="event" class="card event" hidden></div>
@@ -194,6 +222,9 @@
       <h2>Más cercanos</h2>
       <ol class="list" id="nearest"></ol>
     </div>
+
+    <h2>Cartas</h2>
+    <div id="hand"></div>
 
     <div class="card">
       <h2>Jugadores en la sala</h2>
@@ -227,6 +258,13 @@
   <button id="bite" disabled>🩸 Succionar<small id="biteSub">Nadie cerca</small></button>
 </div>
 
+<div id="sheet" hidden role="dialog" aria-modal="true">
+  <div id="sheetCard"></div>
+  <p id="sheetText"></p>
+  <button id="closeCard" class="secondary">Cancelar</button>
+  <button id="useCard"></button>
+</div>
+
 <div id="pocket" hidden>
   <p id="pocketHp"></p>
   <p class="hold">Mantené apretado para salir</p>
@@ -245,7 +283,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.8',             // subirla en cada publicación
+    VERSION: 'v0.9',             // subirla en cada publicación
 
     // Juego
     HP_START: 100,
@@ -253,6 +291,19 @@
     COOLDOWN_MS: 5000,           // espera entre mordidas
     HUNGER_MS_PER_HP: 30000,     // hambre: −1 HP cada 30 s (pantalla prendida)
     COFFIN_MS_PER_HP: 5000,      // ataúd: −1 HP cada 5 s (pantalla apagada / fuera)
+
+    // Cartas: se pagan con HP propio. El orden es el del atlas img/cards.webp (3 x 2).
+    // dmg = daño al más cercano · blocks = escudo propio contra 'bite' (mordidas) o 'card' (cartas)
+    CARDS: [
+      { id: 'poison', name: 'Veneno',        cost: 15, dmg: 25 },
+      { id: 'garlic', name: 'Ajo',           cost: 10, blocks: 'bite' },
+      { id: 'stake',  name: 'Estaca',        cost: 15, dmg: 25 },
+      { id: 'water',  name: 'Agua bendita',  cost: 10, dmg: 15 },
+      { id: 'cross',  name: 'Crucifijo',     cost: 10, blocks: 'card' },
+      { id: 'bullet', name: 'Bala de plata', cost: 15, dmg: 25 }
+    ],
+    CARD_COOLDOWN_MS: 20000,     // espera entre cartas (compartida por todas)
+    SHIELD_MS: 60000,            // cuánto duran el ajo y el crucifijo
 
     // Eventos con hora (según el reloj de cada celular, igual para todos)
     EVENTS: [
@@ -271,6 +322,8 @@
 
     // Red
     PRESENCE_MS: 4000,
+    REPLY_MS: 10000,             // cuánto se espera la respuesta de la víctima
+    HP_MAX_NET: 9999,            // tope de HP creíble en un mensaje
     BROKER: 'wss://broker.hivemq.com:8884/mqtt',
     STORE: 'vampfest-v1'
   };
@@ -490,7 +543,7 @@
     });
     client.on('connect', () => {
       setNet(true);
-      client.subscribe([topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh)]);
+      client.subscribe([topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh)]);
       publishPresence();
     });
     client.on('reconnect', () => setNet(false, 'Reconectando…'));
@@ -521,40 +574,107 @@
   }
   setInterval(() => { if (document.visibilityState === 'visible') publishPresence(); }, PRESENCE_MS);
 
+  // El broker es público: nada de lo que llega se usa sin revisar.
+  const cleanText = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '';
+  const isChannel = v => Number.isInteger(v) && v >= 1 && v <= N;
+  const cardById = id => CONFIG.CARDS.find(c => c.id === id);
+
+  // Un mismo atacante no puede pegar más seguido de lo que permite el juego
+  const lastFrom = {};
+  function tooSoon(kind, id, ms) {
+    const k = kind + id, now = Date.now();
+    if (now - (lastFrom[k] || 0) < ms * 0.6) return true; // margen por demoras de la red
+    lastFrom[k] = now;
+    return false;
+  }
+
+  function hurt() {
+    vibrate([200, 100, 200]);
+    document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt');
+  }
+  const reply = (kind, to, data) => client && client.publish(topic(kind + '/' + to), JSON.stringify({ victim: myName, victimId: saved.id, ...data }));
+
+  // Solo se acepta la respuesta de alguien a quien atacamos hace poco, y una sola vez
+  const pending = {};
+  function takePending(kind, d) {
+    const p = pending[kind];
+    if (!p || d.toId !== saved.id || Date.now() > p.until || (p.id && p.id !== d.victimId)) return null;
+    pending[kind] = null;
+    return p;
+  }
+
   function onMessage(t, payload) {
     let d;
     try { d = JSON.parse(payload.toString()); } catch (_) { return; }
     const parts = t.split('/');
     const kind = parts[2], ch = +parts[3];
+    if (!d || typeof d !== 'object' || !isChannel(ch) || !playing) return;
 
     if (kind === 'p') {
-      players[ch] = d;
-      if (ch === myCh && d.id !== saved.id && !d.off && !warned[d.id]) {
-        warned[d.id] = true;
-        toast(`⚠️ ${d.name || 'Otro jugador'} también usa el canal ${ch}. Elijan canales distintos.`);
+      const p = { id: cleanText(d.id, 16), name: cleanText(d.name, 16), off: !!d.off };
+      p.hp = Number.isFinite(d.hp) ? Math.max(0, Math.min(CONFIG.HP_MAX_NET, Math.round(d.hp))) : 0;
+      if (!p.id) return;
+      players[ch] = p;
+      if (ch === myCh && p.id !== saved.id && !p.off && !warned[p.id]) {
+        warned[p.id] = true;
+        toast(`⚠️ ${p.name || 'Otro jugador'} también usa el canal ${ch}. Elijan canales distintos.`);
       }
       renderPlayers();
-    } else if (kind === 'bite' && ch === myCh) {
-      if (d.id === saved.id || !playing) return;
-      // El daño lo calcula la víctima con su propio reloj (luna llena incluida)
-      const mult = biteMult();
-      const dmg = Math.min(BITE * mult, saved.hp);
-      if (dmg > 0) {
-        setHp(saved.hp - dmg);
-        toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' 🌕' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
-        vibrate([200, 100, 200]);
-        document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt');
-      }
-      client.publish(topic('drain/' + d.from), JSON.stringify({ toId: d.id, amount: dmg, victim: myName }));
-    } else if (kind === 'drain' && ch === myCh) {
-      if (d.toId !== saved.id) return;
-      if (d.amount > 0) {
-        setHp(saved.hp + d.amount);
-        toast(`🧛 Le succionaste ${d.amount} HP a ${d.victim || 'alguien'}`);
-        vibrate(80);
+      return;
+    }
+    if (ch !== myCh) return;
+
+    if (kind === 'bite' || kind === 'card') {
+      const id = cleanText(d.id, 16);
+      if (!id || id === saved.id || !isChannel(d.from)) return;
+      if (kind === 'bite') {
+        if (tooSoon('bite', id, COOLDOWN_MS)) return;
+        if (shieldLeft('bite') > 0 && saved.hp > 0) {
+          toast('🧄 El ajo frenó una mordida');
+          vibrate(60);
+          reply('drain', d.from, { toId: id, amount: 0, blocked: true });
+          return;
+        }
+        // El daño lo calcula la víctima con su propio reloj (luna llena incluida)
+        const mult = biteMult();
+        const dmg = Math.min(BITE * mult, saved.hp);
+        if (dmg > 0) {
+          setHp(saved.hp - dmg);
+          toast(`🩸 ¡Te mordieron! −${dmg} HP` + (mult > 1 ? ' 🌕' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          hurt();
+        }
+        reply('drain', d.from, { toId: id, amount: dmg });
       } else {
-        toast(`${d.victim || 'Ese jugador'} ya no tiene HP`);
+        const card = cardById(d.card);
+        if (!card || !card.dmg || tooSoon('card', id, CONFIG.CARD_COOLDOWN_MS)) return;
+        if (shieldLeft('card') > 0 && saved.hp > 0) {
+          toast(`✝️ El crucifijo frenó: ${card.name}`);
+          vibrate(60);
+          reply('hit', d.from, { toId: id, card: card.id, amount: 0, blocked: true });
+          return;
+        }
+        const dmg = Math.min(card.dmg, saved.hp);
+        if (dmg > 0) {
+          setHp(saved.hp - dmg);
+          toast(`💥 ¡${card.name}! −${dmg} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          hurt();
+        }
+        reply('hit', d.from, { toId: id, card: card.id, amount: dmg });
       }
+    } else if (kind === 'drain' || kind === 'hit') {
+      const p = takePending(kind, d);
+      if (!p) return;
+      const who = cleanText(d.victim, 16) || 'alguien';
+      const max = kind === 'drain' ? BITE * Math.max(1, ...CONFIG.EVENTS.map(e => e.biteMult || 1)) : p.card.dmg;
+      const amount = Number.isFinite(d.amount) ? Math.max(0, Math.min(max, Math.round(d.amount))) : 0;
+      if (d.blocked) toast(kind === 'drain' ? `🧄 ${who} tiene ajo: no lo pudiste morder` : `✝️ ${who} tiene un crucifijo: lo frenó`);
+      else if (!amount) toast(`${who} ya no tiene HP`);
+      else if (kind === 'drain') {
+        // Si moriste mientras viajaba la respuesta, no revivís
+        if (saved.hp > 0) setHp(saved.hp + amount);
+        toast(`🧛 Le succionaste ${amount} HP a ${who}`);
+      } else toast(`💥 ${p.card.name}: ${who} perdió ${amount} HP`);
+      vibrate(80);
     }
   }
 
@@ -579,7 +699,8 @@
   $('bite').addEventListener('click', () => {
     if (!target || Date.now() < cooldownUntil || !(saved.hp > 0)) return;
     if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
-    client.publish(topic('bite/' + target), JSON.stringify({ from: myCh, id: saved.id, name: myName }));
+    pending.drain = { id: players[target] && players[target].id, until: Date.now() + CONFIG.REPLY_MS };
+    client.publish(topic('bite/' + target), JSON.stringify({ from: myCh, id: saved.id }));
     cooldownUntil = Date.now() + COOLDOWN_MS;
     vibrate(40);
     renderBite();
@@ -595,6 +716,80 @@
     const mult = biteMult();
     sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} 🌕` : '');
   }
+
+  // ---------- Cartas ----------
+  let openCard = null;
+  const shieldLeft = kind => Math.max(0, ((saved.shields && saved.shields[kind]) || 0) - Date.now());
+  const cardWait = () => Math.max(0, Math.min(CONFIG.CARD_COOLDOWN_MS, (saved.cardAt || 0) + CONFIG.CARD_COOLDOWN_MS - Date.now()));
+  const cardFx = c => c.dmg ? c.dmg + ' de daño' : (c.blocks === 'bite' ? 'Frena mordidas' : 'Frena cartas');
+  const cardHtml = (c, i) => `<div class="vc" style="--x:${(i % 3) * 50}%;--y:${Math.floor(i / 3) * 100}%">
+    <span class="vc-name">${c.name}</span><span class="vc-cost">🩸 ${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
+
+  const handEls = CONFIG.CARDS.map((c, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', `${c.name}: cuesta ${c.cost} HP, ${cardFx(c)}`);
+    b.innerHTML = cardHtml(c, i);
+    b.addEventListener('click', () => {
+      openCard = c;
+      $('sheetCard').innerHTML = cardHtml(c, i);
+      $('sheetText').textContent = c.dmg
+        ? `Pagás ${c.cost} HP y le sacás ${c.dmg} HP al jugador más cercano. No te los quedás.`
+        : `Pagás ${c.cost} HP y durante ${mmss(CONFIG.SHIELD_MS)} ${c.blocks === 'bite' ? 'nadie te puede morder' : 'no te afectan las cartas de otros'}.`;
+      $('sheet').hidden = false;
+      renderCards();
+    });
+    $('hand').appendChild(b);
+    return b;
+  });
+  const closeSheet = () => { openCard = null; $('sheet').hidden = true; };
+  $('closeCard').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+
+  // Motivo por el que no se puede usar ahora, o '' si se puede
+  function cardBlock(c) {
+    if (!(saved.hp > 0)) return 'Estás muerto';
+    if (saved.hp <= c.cost) return `Necesitás más de ${c.cost} HP`;
+    if (c.blocks && shieldLeft(c.blocks) > 0) return 'Ya está activo · ' + mmss(shieldLeft(c.blocks));
+    if (cardWait() > 0) return `Recargando… ${Math.ceil(cardWait() / 1000)} s`;
+    if (c.dmg && !target) return 'Nadie cerca';
+    return '';
+  }
+
+  function renderCards() {
+    CONFIG.CARDS.forEach((c, i) => {
+      handEls[i].classList.toggle('off', !!cardBlock(c));
+      const left = c.blocks ? shieldLeft(c.blocks) : 0;
+      const fx = left ? 'Activo ' + mmss(left) : cardFx(c);
+      const el = handEls[i].querySelector('.vc-fx');
+      if (el.textContent !== fx) el.textContent = fx;
+    });
+    const g = shieldLeft('bite'), x = shieldLeft('card');
+    $('shields').hidden = !g && !x;
+    $('shields').textContent = [g && '🧄 Ajo ' + mmss(g), x && '✝️ Crucifijo ' + mmss(x)].filter(Boolean).join(' · ');
+    if (openCard) {
+      const why = cardBlock(openCard);
+      $('useCard').disabled = !!why;
+      $('useCard').textContent = why || (openCard.dmg ? 'Usar en ' + nameOf(target) : 'Protegerme');
+    }
+  }
+
+  $('useCard').addEventListener('click', () => {
+    const c = openCard;
+    if (!c || cardBlock(c)) return;
+    if (c.dmg) {
+      if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
+      pending.hit = { card: c, id: players[target] && players[target].id, until: Date.now() + CONFIG.REPLY_MS };
+      client.publish(topic('card/' + target), JSON.stringify({ from: myCh, id: saved.id, card: c.id }));
+    } else {
+      saved.shields = { ...saved.shields, [c.blocks]: Date.now() + CONFIG.SHIELD_MS };
+      toast(c.blocks === 'bite' ? '🧄 Nadie te puede morder' : '✝️ Las cartas no te afectan');
+    }
+    saved.cardAt = Date.now();
+    setHp(saved.hp - c.cost); // también guarda
+    vibrate(60);
+    closeSheet();
+    renderCards();
+  });
 
   // ---------- Detección ----------
   function median(arr) {
@@ -783,7 +978,7 @@
 
     const sameGame = saved.room === room && saved.ch === myCh && typeof saved.hp === 'number';
     Object.assign(saved, { name: myName, room, ch: myCh, band: base });
-    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); }
+    if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.shields = {}; saved.cardAt = 0; }
     save();
 
     try {
@@ -800,6 +995,7 @@
     $('meInfo').textContent = `Canal ${myCh} · ${(freqOf(myCh) / 1000).toFixed(1)} kHz`;
     renderHp();
     renderPlayers();
+    renderCards();
     $('setup').hidden = true;
     $('run').hidden = false;
     $('biteBar').hidden = false;
@@ -818,6 +1014,7 @@
     disconnectNet();
     stopAudio();
     setPocket(false);
+    closeSheet();
     wakeLock && wakeLock.release().catch(() => {});
     wakeLock = null;
     $('run').hidden = true;
@@ -829,9 +1026,7 @@
   $('start').addEventListener('click', start);
   $('leave').addEventListener('click', leave);
   $('reset').addEventListener('click', () => { setHp(HP_START); toast('HP reiniciado a 100'); });
-  setInterval(() => { if (playing) renderBite(); }, 500);
-
-  // ---------- Versión ----------
+  setInterval(() => { if (playing) { renderBite(); if (!pocketOn) renderCards(); } }, 500);
 
   // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------
   // También con ?debug en la URL. La elección queda guardada en el celular.
