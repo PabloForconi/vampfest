@@ -19,6 +19,12 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 3. Subí el volumen al máximo, sin auriculares, y tocá **Entrar a la sala** (aceptá el permiso de micrófono).
 4. Arriba ves tu barra de HP (al bajar por la página queda fija arriba). Cuando alguien está cerca aparece justo debajo, con su vida y un cartel orientativo (**lejos**, **cerca** o **muy cerca**) que cambia despacio a propósito: el botón **🩸 Succionar** le saca HP al más cercano y te lo suma a vos.
 
+### Sonidos y efectos
+
+- Suenan la mordida que das (mordisco y, si entra, sorbo), el golpe que recibís, los bloqueos (ajo, crucifijo y espejo, cada uno distinto), la campana al empezar una luna y la de tu muerte. También en modo bolsillo.
+- El parlante de **Mi ficha** (a la derecha de «Conectado…») los apaga y queda guardado en ese celular. Solo calla esos sonidos: tu tono sigue, así que te detectan igual.
+- Al morder, el botón se hunde, quedan dos marcas de colmillos y la sangre viaja hasta tu barra, que sube contando. Cuando te muerden, la pantalla se sacude, se mancha de sangre y lo que perdiste queda un instante en blanco; con luna o con Colmillo, más fuerte. Con «reducir movimiento» activado en el celular, queda solo lo que no se mueve.
+
 ### Reglas actuales
 
 | Regla | Valor |
@@ -104,7 +110,7 @@ Abajo de todo se ve la versión (por ejemplo `Bite Me! v0.8`). Si no coincide co
 
 ### Modo bolsillo
 
-El botón **🌑 Modo bolsillo** pone la pantalla totalmente negra sin bloquear el celular, para poder guardarlo en el bolsillo sin caer en el ataúd. Los toques no hacen nada; para salir hay que **mantener apretado 1,5 s**. Si te muerden, el celular vibra (en Android).
+El botón **🌑 Modo bolsillo** pone la pantalla totalmente negra sin bloquear el celular, para poder guardarlo en el bolsillo sin caer en el ataúd. Los toques no hacen nada; para salir hay que **mantener apretado 1,5 s**. Si te muerden, suena el golpe y el celular vibra (en Android).
 
 ### Pantalla técnica (oculta)
 

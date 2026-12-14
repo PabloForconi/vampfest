@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+<meta name="chrome" content="nointentdetection"> <!-- Chrome en iPhone: que no convierta textos como "Crucifijo 10" en enlaces a Maps -->
 <meta name="theme-color" content="#090909">
 <title>Bite Me! · Prueba</title>
 <link rel="preload" as="font" href="fonts/bite-serif-bold.woff2" type="font/woff2" crossorigin>
@@ -29,6 +31,8 @@
     --serif: "Bite Serif", ui-serif, "Noto Serif", "Palatino Linotype", Palatino, "Times New Roman", serif;
     /* Botón principal: placa con las esquinas mordidas (se estira en 9 partes) */
     --plate: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27100%27%20height%3D%27100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23b3121f%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%238d0a15%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%235c060d%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M11%201H89A10%2010%200%200%200%2099%2011V89A10%2010%200%200%200%2089%2099H11A10%2010%200%200%200%201%2089V11A10%2010%200%200%200%2011%201Z%27%20fill%3D%27url(%23g)%27%20stroke%3D%27%23ff5a63%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M15%205H85A10%2010%200%200%200%2095%2015V85A10%2010%200%200%200%2085%2095H15A10%2010%200%200%200%205%2085V15A10%2010%200%200%200%2015%205Z%27%20fill%3D%27none%27%20stroke%3D%27%23d22b38%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fsvg%3E");
+    /* Chorreado del golpe: se estira a lo ancho */
+    --drips: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20110%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20fill%3D%27%23a50b17%27%20d%3D%27M0%200H400V74Q393%20100%20386%2070Q382%2040%20366%2040Q354%2040%20351%2062Q345%2084%20339%2056Q334%2026%20312%2024Q296%2024%20292%2038Q287%2054%20281%2034Q276%2016%20246%2015Q228%2015%20223%2030Q218%2044%20212%2026Q206%2013%20176%2014Q156%2015%20151%2036Q146%2056%20140%2032Q134%2020%20114%2022Q96%2025%2092%2050Q86%2080%2079%2048Q74%2032%2060%2034Q46%2037%2042%2062Q36%2088%2030%2060Q26%2046%2017%2052Q11%2058%208%2086Q4%20106%200%2084Z%27%2F%3E%3C%2Fsvg%3E");
     --plate-off: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27100%27%20height%3D%27100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%235a0910%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%2343060a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%232e0407%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M11%201H89A10%2010%200%200%200%2099%2011V89A10%2010%200%200%200%2089%2099H11A10%2010%200%200%200%201%2089V11A10%2010%200%200%200%2011%201Z%27%20fill%3D%27url(%23g)%27%20stroke%3D%27%23a01c28%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M15%205H85A10%2010%200%200%200%2095%2015V85A10%2010%200%200%200%2085%2095H15A10%2010%200%200%200%205%2085V15A10%2010%200%200%200%2015%205Z%27%20fill%3D%27none%27%20stroke%3D%27%236b0c15%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fsvg%3E");
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -149,6 +153,8 @@
   }
   #start, #bite, #useCard, #resumeBtn, #askYes, #pactYes, #winMore, #roomNew { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
   #start:active, #bite:active:enabled, #useCard:active:enabled, #pactYes:active:enabled { filter: brightness(1.2); }
+  #bite:active:enabled { transform: translateY(4px) scale(.97); }
+  @media (prefers-reduced-motion: reduce) { #bite:active:enabled { transform: none; } }
   #bite:disabled, #useCard:disabled, #pactYes:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
   button.secondary { background: rgba(11,11,11,.88); border: 1px solid var(--line2); border-radius: 14px; color: #ddd2c6; font-size: 1.05rem; font-weight: 500; padding: 12px 8px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
@@ -169,10 +175,16 @@
   }
   #active i.null { filter: grayscale(1) brightness(.6); }
   .hp { margin: 7px 0 4px; height: 30px; border-radius: 15px; background: #050505; overflow: hidden; position: relative; box-shadow: inset 0 0 0 1px #4a1a1d; }
+  .hp s { position: absolute; inset: 0 auto 0 0; width: 0; background: #fff4ec; border-radius: 15px; } /* lo recién perdido, en blanco (hurt) */
   .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#b3121f, #7b020d 60%, #8e0a15); border-radius: 15px; box-shadow: inset 0 0 0 1px #ec323d; transition: width .3s; }
   .hp.venomed i { background: linear-gradient(#2f9436, #1a5c1f 60%, #23702a); box-shadow: inset 0 0 0 1px #6fdc75; }
-  .hp b { position: relative; display: block; text-align: center; font: 600 1.05rem/30px var(--serif); font-variant-numeric: lining-nums; }
+  .hp b { position: relative; display: block; text-align: center; font: 600 1.05rem/30px var(--serif); font-variant-numeric: lining-nums; text-shadow: 0 0 3px rgba(0,0,0,.8); }
+  .foot { display: flex; justify-content: space-between; align-items: center; }
   #net { font-size: .88rem; color: var(--muted); }
+  #mute { width: 44px; height: 44px; margin: -11px -10px -10px 0; padding: 11px; flex: none; color: var(--muted); }
+  #mute svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #mute .off, #mute[aria-pressed="true"] .on { display: none; }
+  #mute[aria-pressed="true"] .off { display: inline; }
   #net.on::before { content: "● "; color: var(--ok); }
   #net.off::before { content: "● "; color: var(--blood); }
   #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
@@ -357,13 +369,20 @@
   ol.people li small { color: var(--muted); font-size: .85em; }
   #toast.show { opacity: 1; }
   body.playing #toast { bottom: calc(134px + env(safe-area-inset-bottom)); width: max-content; } /* arriba del botón de succionar */
-  /* Golpe: destello rojo desde los bordes, por encima de todo */
+  /* Golpe: sangre en los bordes, por encima de todo. hard = con luna o Colmillo */
   body::after {
     content: ""; position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0;
-    background: radial-gradient(ellipse at center, rgba(150,5,15,.25), rgba(190,10,22,.85));
+    background: var(--drips) center top / 100% 110px no-repeat, radial-gradient(ellipse at center, transparent 45%, rgba(150,5,15,.4) 78%, rgba(190,10,22,.85));
   }
-  body.hurt::after { animation: hurt .5s; }
-  @keyframes hurt { 0%,100% { opacity: 0; } 30% { opacity: 1; } }
+  body.hurt::after { animation: hurt .55s; }
+  body.hurt.hard::after { animation-duration: .9s; background-size: 100% 160px, auto; box-shadow: inset 0 0 46px 8px rgba(190,10,22,.8); }
+  @keyframes hurt { 0%,100% { opacity: 0; } 18%,45% { opacity: 1; } }
+  /* Marcas de colmillos, sangre que viaja y "+5": se crean y se borran solas (ver "Efectos" en el script) */
+  #fx { position: fixed; inset: 0; z-index: 12; overflow: hidden; pointer-events: none; }
+  #fx > * { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+  #fx img { width: 19px; height: auto; }
+  #fx svg { width: 76px; height: 64px; filter: drop-shadow(0 0 5px #000); }
+  #fx b { font: 700 1.7rem/1 var(--serif); color: #ff6b70; text-shadow: 0 0 4px #000, 0 0 8px #000, 0 2px 3px #000; white-space: nowrap; }
 
   #pocket {
     position: fixed; inset: 0; background: #000; z-index: 30; touch-action: none;
@@ -470,9 +489,12 @@
         <strong id="meName"></strong>
         <div id="active"></div>
       </div>
-      <div class="hp" id="hpBox"><i></i><b></b></div>
+      <div class="hp" id="hpBox"><s></s><i></i><b></b></div>
       <div id="dead" hidden><img class="em" src="img/emoji/grave.webp" alt=""> Moriste</div>
-      <span id="net" class="off">Conectando…</span>
+      <div class="foot">
+        <span id="net" class="off">Conectando…</span>
+        <button id="mute" aria-label="Silenciar los sonidos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      </div>
       <div id="shields" hidden></div>
     </div>
 
@@ -540,11 +562,13 @@
   <p class="version" id="version" role="button" tabindex="0"></p>
 </main>
 
-<div id="hud" aria-hidden="true"><div><div class="hp"><i></i><b></b></div></div></div>
+<div id="hud" aria-hidden="true"><div><div class="hp"><s></s><i></i><b></b></div></div></div>
 
 <div id="biteBar" hidden>
   <button id="bite" disabled><img src="img/drop-white.webp" alt=""><span>Succionar</span><img src="img/drop-white.webp" alt=""><small id="biteSub">Nadie cerca</small></button>
 </div>
+
+<div id="fx" aria-hidden="true"></div>
 
 <div id="sheet" hidden role="dialog" aria-modal="true">
   <div id="sheetCard"></div>
@@ -613,7 +637,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.31',            // subirla en cada publicación
+    VERSION: 'v0.32',            // subirla en cada publicación
     ROOM: 'Cripta',              // la única sala: todos entran acá (para probar aparte: ?sala=otra en la dirección)
 
     // Juego
@@ -688,6 +712,12 @@
       HOLD_MS: 2000,             // tiempo mínimo entre un cartel y otro, y entre cambios de orden
       SWAP_DB: 4,                // cuánto más cerca tiene que estar otro para pasar adelante
       LINGER_MS: 2500            // cuánto queda en la lista, atenuado, el que se dejó de oír
+    },
+
+    // Sonidos del juego (hechos por código, ver SOUNDS)
+    SFX: {
+      LEVEL: 0.5,                // volumen (0 a 1)
+      CUT_HZ: 8000               // nada por encima de esto: la banda del ultrasonido (17 a 21 kHz) queda limpia
     },
 
     // Fin de la partida
@@ -778,7 +808,8 @@
   function setHp(v) {
     const was = saved.hp;
     saved.hp = Math.max(0, Math.round(v));
-    if (saved.hp > 0) saved.diedAt = 0; else if (was > 0) saved.diedAt = Date.now();
+    if (saved.hp > 0) saved.diedAt = 0;
+    else if (was > 0) { saved.diedAt = Date.now(); sfx('death', .3); }
     top('mx', saved.hp);
     save();
     renderHp();
@@ -791,14 +822,79 @@
     const gone = !e.isIntersecting && e.boundingClientRect.width > 0;
     $('hud').classList.toggle('show', gone);
   }, { threshold: .5 }).observe($('hpBox'));
+  const hpWidth = v => Math.min(100, v / HP_START * 100) + '%';
+  let hpView = null; // lo que se muestra mientras el número sube contando; si no, el HP de verdad
   function renderHp() {
-    const v = saved.hp;
+    const v = saved.hp, shown = hpView === null ? v : hpView;
     for (const box of hpBoxes) {
-      box.firstElementChild.style.width = Math.min(100, v / HP_START * 100) + '%';
-      box.lastElementChild.textContent = v + ' HP';
+      box.querySelector('i').style.width = hpWidth(shown);
+      box.querySelector('b').textContent = shown + ' HP';
     }
     $('dead').hidden = v > 0;
     $('pocketHp').textContent = v + ' HP';
+  }
+
+  // ---------- Efectos ----------
+  // Cortos, solo con transform y opacity, y sin tocar el alto de nada. Con "reducir movimiento" queda lo que no se mueve.
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fx(html, frames, opts) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    const el = $('fx').appendChild(t.content.firstChild);
+    el.animate(frames, { fill: 'both', ...opts }).onfinish = () => el.remove();
+  }
+  const FANGS = '<svg viewBox="0 0 76 64"><g fill="#c40d1b" stroke="#ff5560" stroke-width="1.2" stroke-linejoin="round"><path d="M22 4c8 0 12 5 12 11 0 8-7 12-9 20l-3 11-3-11c-2-8-9-12-9-20 0-6 4-11 12-11z"/><path d="M54 4c8 0 12 5 12 11 0 8-7 13-9 24l-3 20-3-20c-2-11-9-16-9-24 0-6 4-11 12-11z"/></g><g fill="#5a0209"><ellipse cx="22" cy="14.5" rx="7.5" ry="6"/><ellipse cx="54" cy="14.5" rx="7.5" ry="6"/></g></svg>';
+  let biteSpot = null; // dónde quedó la marca: de ahí sale la sangre
+  function biteFx() {
+    const btn = $('bite').getBoundingClientRect(), row = nearRows[target] && nearRows[target].li.getBoundingClientRect();
+    // Sobre la persona mordida si se ve; si no, arriba del botón
+    const seen = row && row.height && row.top > 60 && row.bottom < btn.top;
+    const x = seen ? row.left + row.width * .5 : innerWidth / 2, y = seen ? row.top + row.height / 2 : btn.top - 70;
+    biteSpot = { x, y };
+    const at = `translate(${x - 38}px,${y - 32}px)`;
+    fx(FANGS, smooth
+      ? [{ transform: at + ' translateY(-18px) scale(1.7)', opacity: 0 }, { transform: at + ' scale(.95)', opacity: 1, offset: .18 }, { transform: at, opacity: 1, offset: .65 }, { transform: at, opacity: 0 }]
+      : [{ transform: at, opacity: 0 }, { transform: at, opacity: 1, offset: .2 }, { transform: at, opacity: 1, offset: .7 }, { transform: at, opacity: 0 }], { duration: 750 });
+    if (!smooth) return;
+    $('bite').animate([{ transform: 'translateY(6px) scale(.95)' }, { transform: 'translateY(-1px) scale(1.01)', offset: .6 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+    // Las gotas caen y vuelven a formarse arriba
+    $('bite').querySelectorAll(':scope > img').forEach((g, i) => g.animate([
+      { transform: 'none', opacity: 1, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'translateY(62px) scale(.9,1.25)', opacity: 0, offset: .4 },
+      { transform: 'translateY(-6px) scale(.2)', opacity: 0, offset: .41 }, { transform: 'translateY(-6px) scale(.2)', opacity: 0, offset: .65, easing: 'ease-out' }, { transform: 'none', opacity: 1 }
+    ], { duration: 1000, delay: i * 70 }));
+  }
+  // Lo succionado viaja hasta la barra, el número sube contando y aparece el "+5". Va justo después de setHp
+  let countRun = 0;
+  function gainFx(n) {
+    if (pocketOn || !(n > 0)) return;
+    const top = $('hud').classList.contains('show'), bar = hpBoxes[top ? 1 : 0].getBoundingClientRect();
+    const x = bar.left + bar.width * Math.min(1, saved.hp / HP_START), y = bar.top + bar.height / 2;
+    const from = saved.hp - n, fly = smooth ? 480 : 0;
+    if (smooth) {
+      const s = biteSpot || { x: innerWidth / 2, y: innerHeight / 2 }, drops = Math.min(10, 5 + Math.round(n / 5));
+      for (let i = 0; i < drops; i++) {
+        const a = { x: s.x - 8 + (i % 2 ? 20 : -20), y: s.y - 8 }, b = { x: Math.min(x, bar.right - 8) - 12, y: y - 9 };
+        const side = (i % 2 ? 1 : -1) * (14 + 8 * (i % 4)), mid = { x: (a.x + b.x) / 2 + side, y: (a.y + b.y) / 2 + 12 };
+        fx('<img src="img/drop.webp" alt="">', [
+          { transform: `translate(${a.x}px,${a.y}px) scale(.5)`, opacity: 0 }, { transform: `translate(${a.x + side / 2}px,${a.y + 6}px) scale(1.15)`, opacity: 1, offset: .2, easing: 'ease-in' },
+          { transform: `translate(${mid.x}px,${mid.y}px)`, opacity: 1, offset: .6, easing: 'ease-out' }, { transform: `translate(${b.x}px,${b.y}px) scale(.45)`, opacity: .9 }
+        ], { duration: fly + 60, delay: i * 35 });
+      }
+      const run = ++countRun, t0 = performance.now() + fly, ms = Math.min(700, 250 + n * 25);
+      hpView = from;
+      const step = now => {
+        if (run !== countRun) return;
+        const k = (now - t0) / ms;
+        const v = k >= 1 ? null : Math.min(saved.hp, Math.round(from + (saved.hp - from) * Math.max(0, k)));
+        if (v !== hpView) { hpView = v; renderHp(); }
+        if (v !== null) requestAnimationFrame(step);
+      };
+      renderHp();
+      requestAnimationFrame(step);
+    }
+    // Arriba de la barra; si es la fija, debajo, que arriba no hay lugar
+    const fy = top ? bar.bottom + 4 : bar.top - 30, at = d => `translate(${Math.min(x, bar.right - 22) - 24}px,${fy + (smooth ? d : 0)}px)`;
+    fx(`<b>+${n}</b>`, [{ transform: at(14) + (smooth ? ' scale(.6)' : ''), opacity: 0 }, { transform: at(0) + (smooth ? ' scale(1.15)' : ''), opacity: 1, offset: .2 }, { transform: at(-4), opacity: 1, offset: .65 }, { transform: at(-18), opacity: 0 }], { duration: 1100, delay: fly });
   }
 
   // ---------- Ataúd: penalización por tiempo desconectado ----------
@@ -862,6 +958,7 @@
       // Avisar solo cuando empieza mientras jugás (no al entrar con el evento ya en curso)
       if (lastEventId !== null && lastEventId !== ev.id) {
         toast(`${ev.icon} ${ev.name}: ${ev.desc}`);
+        sfx(ev.id);
         vibrate(ev.id === 'blood' ? [300, 100, 300, 100, 600] : [100, 60, 100, 60, 300]);
       }
       lastEventId = ev.id;
@@ -980,6 +1077,7 @@
     osc.type = 'sine';
     osc.connect(gain);
     osc.start();
+    buildSfx();
     applyGain();
     tune();
     clearInterval(raf);
@@ -999,9 +1097,130 @@
     try { osc && osc.stop(); } catch (_) {}
     stream && stream.getTracks().forEach(t => t.stop());
     ctx && ctx.close().catch(() => {});
-    ctx = osc = gain = analyser = stream = null;
+    ctx = osc = gain = analyser = stream = sfxIn = sfxOut = null;
     score.fill(0); detected.fill(false); seenAt.fill(0); order = [];
   }
+
+  // ---------- Sonidos ----------
+  // Todo por código. Van por su propio camino, sin pasar por el del tono:
+  // sfxIn → tope suave (varios juntos no se pasan) → pasabajos de 8.º orden → volumen → parlante.
+  // El pasabajos va después del tope a propósito: también saca lo que el tope agrega.
+  let sfxIn = null, sfxOut = null, hiss = null;
+  function buildSfx() {
+    sfxIn = ctx.createWaveShaper();
+    sfxIn.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2));
+    sfxIn.oversample = '4x';
+    let last = sfxIn;
+    for (const q of [.5098, .6013, .9, 2.5629]) { // Butterworth
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = CONFIG.SFX.CUT_HZ; f.Q.value = 20 * Math.log10(q);
+      last.connect(f); last = f;
+    }
+    sfxOut = ctx.createGain();
+    sfxOut.gain.value = saved.mute ? 0 : CONFIG.SFX.LEVEL;
+    last.connect(sfxOut);
+    sfxOut.connect(ctx.destination);
+    hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); // 1 s de ruido, para todos
+    const d = hiss.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  // Envolvente sin clics: sube desde cero en `a` s y baja hasta cero en `d` s
+  function envelope(src, t, vol, a, d, via) {
+    const g = ctx.createGain(), end = t + a + d;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + a);
+    g.gain.exponentialRampToValueAtTime(vol / 500, end);
+    g.gain.linearRampToValueAtTime(0, end + .01);
+    (via ? src.connect(via) : src).connect(g);
+    g.connect(sfxIn);
+    return end + .02;
+  }
+  // Nota: de f0 a f1 Hz
+  function note(t, f0, f1, vol, a, d, type = 'sine') {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+    const end = envelope(o, t, vol, a, d);
+    o.start(t); o.stop(end);
+  }
+  // Ruido filtrado: de f0 a f1 Hz
+  function noise(t, f0, f1, q, vol, a, d, type = 'bandpass') {
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    n.buffer = hiss; n.loop = true;
+    f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+    const end = envelope(n, t, vol, a, d, f);
+    n.start(t, Math.random() * .9); n.stop(end);
+  }
+  // Sumados al tono, los sonidos dejan restos alrededor de él (a la distancia de sus propias frecuencias). Por eso las
+  // campanas, que son largas, evitan sumar 300 Hz (CONFIG.STEP_HZ): caería en el canal de al lado. Medido: al cambiarlas, volver a medir
+  // Campana: parciales desafinados a propósito, como las de iglesia. Suena también en parlantes chicos (parciales altos)
+  function bell(t, f, vol, d) {
+    [[.5, .5, 1], [1, 1, .8], [1.19, .7, .65], [1.5, .4, .5], [2, .8, .45], [2.66, .45, .3], [4.1, .25, .18]]
+      .forEach(([k, v, len]) => note(t, f * k, f * k, vol * v, .004, d * len));
+    noise(t, 2200, 900, 1, vol * .6, .002, .05);
+  }
+  const SOUNDS = {
+    // Los dos colmillos entran casi juntos
+    bite: t => {
+      for (const [dt, v] of [[0, .8], [.055, 1]]) {
+        noise(t + dt, 2600, 700, 1.2, 1.5 * v, .003, .05);
+        note(t + dt, 420, 120, .5 * v, .003, .06, 'triangle');
+      }
+    },
+    // Sorbo: aire que sube, con burbujeo
+    sip: t => {
+      noise(t, 500, 2600, 3.5, 1.5, .1, .26);
+      for (let i = 0; i < 5; i++) note(t + .05 + i * .055, 330 + i * 70, 620 + i * 120, .22, .012, .035);
+      note(t + .36, 300, 140, .5, .006, .09); // y traga
+    },
+    // Golpe seco: el grave de verdad más uno medio, que es el que sí sale por un celular
+    hurt: t => {
+      note(t, 170, 48, 1.3, .003, .2);
+      note(t, 380, 95, .9, .003, .12, 'triangle');
+      noise(t, 900, 200, .7, 1.4, .002, .06, 'lowpass');
+    },
+    hurtHard: t => {
+      SOUNDS.hurt(t);
+      note(t + .11, 150, 38, 1.5, .004, .38);
+      note(t + .11, 330, 70, 1.1, .004, .24, 'triangle');
+      noise(t + .11, 1500, 160, .7, 1.6, .002, .16, 'lowpass');
+    },
+    // Ajo: rebota, blando ("boing" apagado hacia arriba)
+    garlic: t => {
+      note(t, 170, 340, .9, .005, .1, 'triangle');
+      note(t + .13, 210, 430, .7, .005, .13, 'triangle');
+      noise(t, 1200, 500, .8, .5, .004, .07);
+    },
+    // Crucifijo: acorde claro que queda sonando
+    cross: t => [784, 1175, 1568, 2352].forEach((f, i) => note(t + i * .035, f, f, .38 - i * .05, .006, .75)),
+    // Espejo: estalla y caen los pedacitos
+    mirror: t => {
+      noise(t, 5200, 3000, .8, 1.5, .002, .14);
+      for (let i = 0; i < 11; i++) {
+        const f = 2300 + Math.random() * 3900;
+        note(t + (i < 4 ? i * .012 : .06 + i * .045 * (.7 + Math.random() * .6)), f, f, .3, .002, .07 + Math.random() * .12);
+      }
+    },
+    moon: t => { bell(t, 523, .5, 2.4); bell(t + .9, 523, .35, 2); },
+    blood: t => { bell(t, 262, .5, 2.6); bell(t + .9, 215, .5, 2.6); },
+    death: t => bell(t, 215, .8, 3.2)
+  };
+  function sfx(name, wait = 0) {
+    if (!playing || saved.mute || !sfxIn || ctx.state !== 'running') return;
+    SOUNDS[name](ctx.currentTime + .005 + wait);
+  }
+  const paintMute = () => $('mute').setAttribute('aria-pressed', !!saved.mute);
+  $('mute').addEventListener('click', () => {
+    saved.mute = saved.mute ? 0 : 1;
+    save(); paintMute();
+    if (sfxOut) sfxOut.gain.setTargetAtTime(saved.mute ? 0 : CONFIG.SFX.LEVEL, ctx.currentTime, .015);
+    toast(saved.mute ? 'Sonidos apagados. Tu tono sigue: te detectan igual' : 'Sonidos prendidos');
+    sfx('bite', .06);
+  });
+  paintMute();
 
   function audioHealthy() {
     return ctx && ctx.state === 'running' && stream &&
@@ -1136,9 +1355,25 @@
 
   const biteDmg = (mult, fang) => fang ? Math.max(BITE * mult, Math.min(CONFIG.FANG.max, BITE * mult * CONFIG.FANG.mult)) : BITE * mult;
 
-  function hurt() {
-    vibrate([200, 100, 200]);
-    document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt');
+  // lost = HP perdido (0 si solo es una maldición) · hard = con luna o Colmillo. Va justo después de setHp
+  function hurt(lost = 0, hard = false) {
+    vibrate(hard ? [300, 80, 300, 80, 200] : [200, 100, 200]);
+    sfx(hard ? 'hurtHard' : 'hurt');
+    if (pocketOn) return; // pantalla negra: solo se oye y vibra
+    const b = document.body.classList;
+    b.remove('hurt'); b.toggle('hard', hard); void document.body.offsetWidth; b.add('hurt');
+    if (lost) { countRun++; hpView = null; renderHp(); }
+    if (!smooth) return;
+    if (lost) for (const box of hpBoxes) {
+      // La roja baja de golpe, el pedazo queda en blanco y recién después se vacía
+      const bar = box.querySelector('i'), was = hpWidth(saved.hp + lost);
+      bar.style.transition = 'none'; void bar.offsetWidth; bar.style.transition = '';
+      box.querySelector('s').animate([{ width: was }, { width: was, offset: .45, easing: 'ease-in' }, { width: hpWidth(saved.hp) }], { duration: hard ? 1000 : 800 });
+    }
+    // No se mueve body: con transform, lo fijo (barra, botón) dejaría de estar fijo
+    const n = hard ? 9 : 5, move = (x, y) => ({ transform: `translate(${x * n}px,${y * n}px)` });
+    for (const el of [document.querySelector('main'), $('biteBar'), $('hud').firstElementChild, $('sheetCard')])
+      el.animate([move(0, 0), move(-1, .6), move(1, -.5), move(-.7, -.3), move(.5, .3), move(-.2, 0), move(0, 0)], { duration: hard ? 420 : 280 });
   }
   const reply = (kind, to, data) => client && client.publish(topic(kind + '/' + to), JSON.stringify({ victim: myName, victimId: saved.id, ...data }));
 
@@ -1274,6 +1509,7 @@
         const garlic = shieldLeft('bite') > 0 && !garlicOff();
         if (garlic && !fang && saved.hp > 0) { // el colmillo lo atraviesa
           toast('🧄 El ajo frenó una mordida');
+          sfx('garlic');
           vibrate(60);
           reply('drain', d.from, { toId: id, amount: 0, blocked: true });
           return;
@@ -1286,7 +1522,7 @@
           count('bt');
           setHp(saved.hp - own);
           toast(`🩸 ¡Te mordieron! −${own} HP` + note + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (garlic ? ' · atravesó tu ajo' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
-          hurt();
+          hurt(own, mult > 1 || fang);
         }
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
       } else {
@@ -1300,6 +1536,7 @@
           if (!card.pierce) {
             count('mi');
             toast(`🪞 ¡Tu espejo devolvió ${card.name}!`);
+            sfx('mirror');
             vibrate([60, 40, 60]);
             reply('hit', d.from, { toId: id, card: card.id, amount: 0, mirror: true });
             return;
@@ -1309,6 +1546,7 @@
         const crossed = shieldLeft('card') > 0;
         if (alive && hostile && crossed && !card.pierce) {
           toast(`✝️ El crucifijo frenó: ${card.name}`);
+          sfx('cross');
           vibrate(60);
           reply('hit', d.from, { toId: id, card: card.id, amount: 0, blocked: true });
           return;
@@ -1332,7 +1570,8 @@
         if (dmg > 0) {
           setHp(saved.hp - own);
           toast(`💥 ¡${card.name}! −${own} HP` + note + (broke ? ' · rompió tu espejo' : '') + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
-          hurt();
+          hurt(own);
+          if (broke) sfx('mirror', .08);
         }
         reply('hit', d.from, { toId: id, card: card.id, amount: dmg });
       }
@@ -1348,17 +1587,19 @@
         const c = p.card;
         if (d.mirror === true && !c.give && !c.pierce) {
           // El espejo me devuelve mi propia carta
+          sfx('mirror');
           if (c.curse) { if (saved.hp > 0) curseMe(c); p.batch.push(`${who} tenía un espejo: la maldición te cayó a vos`); }
           else {
             const back = Math.min(c.dmg, saved.hp);
-            if (back > 0) { setHp(saved.hp - back); hurt(); }
+            if (back > 0) { setHp(saved.hp - back); hurt(back); }
             p.batch.push(`🪞 ${who} te la devolvió: −${back} HP` + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
           }
         } else if (c.give && amount) p.batch.push(`le diste ${amount} HP a ${who}`);
         else if (c.curse && amount) p.batch.push(`${who} no puede usar cartas por ${mins(c.curse)}`);
         else p.batch.push(d.blocked ? `${who} lo frenó con un crucifijo` : amount ? `${who} −${amount} HP` : `${who} ya no tiene HP`);
+        if (d.blocked === true && !c.give) sfx('cross');
         toast(`${c.give ? '🍷' : c.curse ? '📕' : '🗡️'} ${c.name}: ${p.batch.join(' · ')}`);
-      } else if (d.blocked) { count('ga'); toast(`🧄 ${who} tiene ajo: no lo pudiste morder`); }
+      } else if (d.blocked) { count('ga'); sfx('garlic'); toast(`🧄 ${who} tiene ajo: no lo pudiste morder`); }
       else if (!amount) toast(`${who} ya no tiene HP`);
       else {
         count('bi'); count('dr', amount); noteBite(d.victimId, who);
@@ -1367,6 +1608,8 @@
         if (saved.hp > 0) {
           if (d.venom === true) poisonMe();
           setHp(saved.hp + amount);
+          sfx('sip');
+          gainFx(amount);
         }
         save();
         toast(d.venom === true ? `☠️ ¡La sangre de ${who} tenía veneno! +${amount} HP, pero estás envenenado` : `🧛 Le succionaste ${amount} HP a ${who}`);
@@ -1541,6 +1784,7 @@
   // Con un pacto sellado, el compañero no es blanco de mordidas ni ataques (sí se le puede dar HP)
   const currentTargets = () => nearby().filter(ch => !pactWith((players[ch] || {}).id));
 
+  $('bite').addEventListener('touchstart', () => {}, { passive: true }); // sin esto, el iPhone no muestra el botón hundido
   $('bite').addEventListener('click', () => {
     if (!target || Date.now() < cooldownUntil || !(saved.hp > 0) || shieldLeft('bat')) return;
     if (!client || !client.connected) { toast('Sin conexión a la sala'); return; }
@@ -1549,6 +1793,8 @@
     if (shieldLeft('fang')) endEffect('fang'); // sirve para una sola mordida
     cooldownUntil = Date.now() + COOLDOWN_MS;
     vibrate(40);
+    sfx('bite');
+    biteFx();
     renderBite();
   });
 
@@ -1886,7 +2132,6 @@
 
   // Un renglón por persona. Se reusa y solo se toca lo que cambió, para que los cambios sean suaves
   const nearRows = {};
-  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const noOne = Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Nadie cerca todavía…' });
   function nearRow(ch) {
     if (nearRows[ch]) return nearRows[ch];
@@ -2170,7 +2415,7 @@
     pactSend(saved.pact.st === 'asked' ? 'no' : 'bye', saved.pact, { why });
     setPact(null);
   }
-  const loseHp = n => { const x = Math.min(n, saved.hp); if (x > 0) { setHp(saved.hp - x); hurt(); } return x; };
+  const loseHp = n => { const x = Math.min(n, saved.hp); if (x > 0) { setHp(saved.hp - x); hurt(x); } return x; };
   const died = () => saved.hp > 0 ? '' : ' Moriste.';
 
   function onPact(d) {
