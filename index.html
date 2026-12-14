@@ -58,7 +58,6 @@
   body.playing #hud.show { opacity: 1; transform: none; }
   #hud > div { display: flex; align-items: center; gap: 8px; max-width: 520px; margin: 0 auto; min-height: 38px; }
   #hud .hp { flex: 1; margin: 0; }
-  #hud #active:empty { display: none; }
   #biteBar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
     padding: 22px 16px max(24px, env(safe-area-inset-bottom));
@@ -166,10 +165,10 @@
   }
   #active i::before {
     content: ""; display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 1px var(--bg);
-    background: var(--art) 50% 33% / 135% auto no-repeat #1a0508;
+    background: var(--art) var(--crop) no-repeat #1a0508;
   }
   #active i.null { filter: grayscale(1) brightness(.6); }
-  .hp { margin: 12px 0 4px; height: 30px; border-radius: 15px; background: #050505; overflow: hidden; position: relative; box-shadow: inset 0 0 0 1px #4a1a1d; }
+  .hp { margin: 7px 0 4px; height: 30px; border-radius: 15px; background: #050505; overflow: hidden; position: relative; box-shadow: inset 0 0 0 1px #4a1a1d; }
   .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#b3121f, #7b020d 60%, #8e0a15); border-radius: 15px; box-shadow: inset 0 0 0 1px #ec323d; transition: width .3s; }
   .hp.venomed i { background: linear-gradient(#2f9436, #1a5c1f 60%, #23702a); box-shadow: inset 0 0 0 1px #6fdc75; }
   .hp b { position: relative; display: block; text-align: center; font: 600 1.05rem/30px var(--serif); font-variant-numeric: lining-nums; }
@@ -614,7 +613,7 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.30',            // subirla en cada publicación
+    VERSION: 'v0.31',            // subirla en cada publicación
     ROOM: 'Cripta',              // la única sala: todos entran acá (para probar aparte: ?sala=otra en la dirección)
 
     // Juego
@@ -634,18 +633,19 @@
     // cd = recarga propia de cada carta; en las que duran, empieza cuando termina el efecto
     // stage = etapa en la que aparece (ver STAGES_MS). Se muestran en este orden
       // at = centro del cartel del nombre y del costo en cada dibujo (% de su alto) y cuánto se corren del medio a lo ancho (%)
+    // ring: recorte redondo del dibujo para las cartas activas (centro x, radio y borde de abajo, en px de la imagen): termina justo arriba del cartel
     CARDS: [
       { id: 'stake',    stage: 0, name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000, at: [72.7, 87.3, -0.3, 0] },
       { id: 'water',    stage: 0, name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000, at: [72.5, 86.9, 0.3, 0.4] },
-      { id: 'garlic',   stage: 0, name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000, at: [72.7, 87.3, 0, 0.1] },
-      { id: 'cross',    stage: 0, name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000, at: [72.5, 86.9, 0.1, 0.4] },
-      { id: 'poison',   stage: 0, name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000, at: [72.7, 87.3, -0.1, 0.1] },
+      { id: 'garlic',   stage: 0, name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000, at: [72.7, 87.3, 0, 0.1], ring: [176, 108, 259] },
+      { id: 'cross',    stage: 0, name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000, at: [72.5, 86.9, 0.1, 0.4], ring: [194, 108, 257] },
+      { id: 'poison',   stage: 0, name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000, at: [72.7, 87.3, -0.1, 0.1], ring: [180, 106, 259] },
       { id: 'antidote', stage: 0, name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, at: [76.9, 90, 0, 0.3] },
-      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 5,  self: 'fang', ms: 60000, cd: 60000, at: [76.9, 90, -0.4, 0] },
-      { id: 'bat',      stage: 1, name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, at: [75.6, 89.3, -0.3, 0] },
+      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 5,  self: 'fang', ms: 60000, cd: 60000, at: [76.9, 90, -0.4, 0], ring: [187, 106, 275] },
+      { id: 'bat',      stage: 1, name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, at: [75.6, 89.3, -0.3, 0], ring: [192, 88, 270] },
       { id: 'chalice',  stage: 1, name: 'Cáliz',         cost: 10, give: 10, cd: 45000, at: [75.6, 89.3, -0.1, 0.3] },
       { id: 'bullet',   stage: 2, name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000, at: [72.5, 86.9, 0, 0.1] },
-      { id: 'mirror',   stage: 2, name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, at: [75.6, 89.3, -0.1, 0.1] },
+      { id: 'mirror',   stage: 2, name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, at: [75.6, 89.3, -0.1, 0.1], ring: [182, 113, 273] },
       { id: 'curse',    stage: 2, name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, at: [76.9, 90, 0, 0.1] }
     ],
     STAGES_MS: [0, 30000, 60000], // cuándo aparece cada etapa, desde que el jugador arranca la partida
@@ -735,7 +735,7 @@
     $('toast').innerHTML = withIcons(esc(msg));
     $('toast').classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $('toast').classList.remove('show'), Math.max(3000, msg.length * 70)); // los largos, más tiempo
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), Math.max(4500, msg.length * 100)); // los largos, más tiempo
   }
   // Los emojis van como imagen, para que se vean igual en todos los celulares (img/emoji/; la gota es la nuestra).
   // En el código se escriben normales: withIcons los cambia al mostrarlos. 🔴 es la luna de sangre. Uno nuevo hay que sumarlo acá
@@ -786,11 +786,10 @@
     publishPresence();
   }
   const hpBoxes = [$('hpBox'), document.querySelector('#hud .hp')]; // la grande y la fija
-  // Al bajar, la vida y las cartas activas pasan a la barra fija; al volver arriba, a su lugar
+  // Al bajar, la vida queda fija arriba. Las cartas activas no: se ven en la ficha y en la mano
   if (window.IntersectionObserver) new IntersectionObserver(([e]) => {
     const gone = !e.isIntersecting && e.boundingClientRect.width > 0;
     $('hud').classList.toggle('show', gone);
-    (gone ? $('hud').firstElementChild : document.querySelector('.me')).append($('active'));
   }, { threshold: .5 }).observe($('hpBox'));
   function renderHp() {
     const v = saved.hp;
@@ -1107,7 +1106,7 @@
 
   function setNet(on, txt) {
     $('net').className = on ? 'on' : 'off';
-    $('net').textContent = on ? `Conectado a la sala «${roomName}»` : (txt || 'Sin conexión');
+    $('net').textContent = on ? `Conectado a la ${roomName}` : (txt || 'Sin conexión');
   }
 
   function publishPresence() {
@@ -1755,6 +1754,8 @@
         el.setAttribute('role', 'img');
         el.setAttribute('aria-label', c.name + ' activo');
         el.style.setProperty('--art', `url(img/cards/${c.id}.webp)`);
+        const [x, rad, bottom] = c.ring, d = 2 * rad; // las cartas miden 352x392
+        el.style.setProperty('--crop', `${(x - rad) / (352 - d) * 100}% ${(bottom - d) / (392 - d) * 100}% / ${352 / d * 100}% auto`);
         return el;
       }));
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (const el of box.children) {
