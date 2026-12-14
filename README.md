@@ -1,6 +1,6 @@
 # 🧛 Bite Me!
 
-![Bite Me!](img/logo.webp)
+![Bite Me!](img/logo-white.webp)
 
 (Nombre del proyecto y del repositorio: VampFest.)
 
@@ -17,7 +17,7 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 1. Abrí el link en 2 o más celulares (Chrome en Android, Safari en iPhone).
 2. Poné tu nombre y la **misma sala** en todos. El juego le da solo a cada celular un canal (tono) libre; si ya hay 8 jugadores, avisa que la sala está llena.
 3. Subí el volumen al máximo, sin auriculares, y tocá **Entrar a la sala** (aceptá el permiso de micrófono).
-4. Arriba ves tu barra de HP. Cuando alguien está cerca aparece en **Más cercanos**: el botón **🩸 Succionar** le saca HP al más cercano y te lo suma a vos.
+4. Arriba ves tu barra de HP (al bajar por la página queda fija arriba). Cuando alguien está cerca aparece justo debajo, con su vida y un cartel orientativo (**lejos**, **cerca** o **muy cerca**) que cambia despacio a propósito: el botón **🩸 Succionar** le saca HP al más cercano y te lo suma a vos.
 
 ### Reglas actuales
 

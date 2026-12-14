@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909">
 <title>Bite Me! · Prueba</title>
-<link rel="preload" as="image" href="img/logo.webp" type="image/webp">
+<link rel="preload" as="font" href="fonts/bite-serif-bold.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="fonts/bite-serif-regular.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="img/logo-white.webp" type="image/webp">
 <link rel="preload" as="image" href="img/bg-top.webp" type="image/webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -16,12 +18,15 @@
 <meta name="apple-mobile-web-app-title" content="Bite Me!">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
+  /* Letra propia (ver fonts/): igual en todos los celulares, y con las mayúsculas justo al medio del renglón */
+  @font-face { font-family: "Bite Serif"; src: url(fonts/bite-serif-regular.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+  @font-face { font-family: "Bite Serif"; src: url(fonts/bite-serif-bold.woff2) format("woff2"); font-weight: 600 900; font-display: swap; }
   :root {
     /* Tonos medidos del mockup "Interfaz gótica de VampFest" */
     --bg: #090909; --card: rgba(12,11,11,.88); --line: #2c2827; --line2: #4c4742; --text: #eadfd3;
     --muted: #a39a94; --blood: #d0202d; --blood-dim: #5c0a11; --ok: #5fd38a;
-    /* Sin Georgia a propósito: sus números suben y bajan. Estas los tienen todos a la misma altura */
-    --serif: ui-serif, "Noto Serif", "Palatino Linotype", Palatino, "Times New Roman", serif;
+    /* Las demás son por si no carga. Sin Georgia a propósito: sus números suben y bajan */
+    --serif: "Bite Serif", ui-serif, "Noto Serif", "Palatino Linotype", Palatino, "Times New Roman", serif;
     /* Botón principal: placa con las esquinas mordidas (se estira en 9 partes) */
     --plate: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27100%27%20height%3D%27100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23b3121f%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%238d0a15%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%235c060d%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M11%201H89A10%2010%200%200%200%2099%2011V89A10%2010%200%200%200%2089%2099H11A10%2010%200%200%200%201%2089V11A10%2010%200%200%200%2011%201Z%27%20fill%3D%27url(%23g)%27%20stroke%3D%27%23ff5a63%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M15%205H85A10%2010%200%200%200%2095%2015V85A10%2010%200%200%200%2085%2095H15A10%2010%200%200%200%205%2085V15A10%2010%200%200%200%2015%205Z%27%20fill%3D%27none%27%20stroke%3D%27%23d22b38%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fsvg%3E");
     --plate-off: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27100%27%20height%3D%27100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%235a0910%27%2F%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%2343060a%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%232e0407%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M11%201H89A10%2010%200%200%200%2099%2011V89A10%2010%200%200%200%2089%2099H11A10%2010%200%200%200%201%2089V11A10%2010%200%200%200%2011%201Z%27%20fill%3D%27url(%23g)%27%20stroke%3D%27%23a01c28%27%20stroke-width%3D%271.2%27%2F%3E%3Cpath%20d%3D%27M15%205H85A10%2010%200%200%200%2095%2015V85A10%2010%200%200%200%2085%2095H15A10%2010%200%200%200%205%2085V15A10%2010%200%200%200%2015%205Z%27%20fill%3D%27none%27%20stroke%3D%27%236b0c15%27%20stroke-width%3D%27.8%27%2F%3E%3C%2Fsvg%3E");
@@ -31,10 +36,29 @@
   /* Fondo fijo en dos piezas, para que castillo y cortinas se vean enteros en cualquier alto de pantalla */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background: url(img/bg-top.webp) center top / min(100%, 620px) auto no-repeat,
-                url(img/bg-bottom.webp) center bottom / min(100%, 620px) auto no-repeat;
+    /* Tres partes: arriba y abajo mantienen su forma, la del medio se estira según el alto del celular */
+    background: url(img/bg-night.webp) center top / min(100%, 620px) auto no-repeat,
+                url(img/bg-bottom.webp) center bottom / min(100%, 620px) auto no-repeat,
+                url(img/bg-mid.webp) center / 100% 100% no-repeat;
   }
+  /* El mismo cielo con luna, encima, y otra capa igual pero roja. En el minuto previo la luna se enciende (o se pone
+     roja, --red); cuando empieza, se apaga, porque el banner ya trae la suya (ver renderEvent): nunca hay dos */
+  #sky {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; transition: opacity 1.2s; }
+  #sky::before, #sky::after { content: ""; position: absolute; inset: 0; background: url(img/bg-top.webp) center top / min(100%, 620px) auto no-repeat; }
+  #sky::after { opacity: var(--red, 0); transition: opacity 1.2s; filter: brightness(.6) sepia(1) saturate(6) hue-rotate(-50deg); }
   body.playing { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  /* Vida fija arriba: aparece al bajar, cuando la barra grande ya no se ve */
+  #hud {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 10; pointer-events: none;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 20px;
+    background: linear-gradient(var(--bg) 70%, transparent);
+    opacity: 0; transform: translateY(-100%); transition: transform .2s, opacity .2s;
+  }
+  body.playing #hud.show { opacity: 1; transform: none; }
+  #hud > div { display: flex; align-items: center; gap: 8px; max-width: 520px; margin: 0 auto; min-height: 38px; }
+  #hud .hp { flex: 1; margin: 0; }
+  #hud #active:empty { display: none; }
   #biteBar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
     padding: 22px 16px max(24px, env(safe-area-inset-bottom));
@@ -42,33 +66,50 @@
   }
   #biteBar[hidden] { display: none; }
   #biteBar button { max-width: 520px; margin: 0 auto; display: block; }
-  /* Lunas: banner con el efecto y el tiempo debajo. Antes de empezar se ve apagado */
-  .event { margin: -4px -8px 14px; text-align: center; font-family: var(--serif); font-weight: 600; color: #b9b2aa; }
+  /* Lunas: banner con el efecto y el tiempo debajo. Antes de empezar va solo el texto: avisa la luna del cielo */
+  .event { margin: -4px -8px 14px; text-align: center; font-family: var(--serif); font-weight: 600; color: #e6ddd2; text-shadow: 0 0 6px #000, 0 1px 3px #000; }
   .event[hidden] { display: none; }
-  .event img { display: block; width: 100%; height: auto; filter: grayscale(.7) brightness(.5); }
+  .event img { display: block; width: 100%; height: auto; }
+  .event:not(.on) img { display: none; }
   .event p { margin: 2px 0 0; font-size: 1.1rem; line-height: 1.3; }
   .event small { display: block; font-size: .95rem; line-height: 1.35; opacity: .75; }
-  .event p::first-letter { text-transform: uppercase; }
+  .event p::first-letter, .event small::first-letter { text-transform: uppercase; }
   .event.on { color: #f3ead6; }
-  .event.on img { filter: none; animation: rise .9s ease-out; }
-  .event.blood.on { color: #ff8d8d; }
+  .event.on img { animation: rise .9s ease-out; }
+  /* Luna de sangre: el brillo sobra por arriba y el texto va sobre el chorreado, a la misma altura que en luna llena */
+  .event.blood img { margin: calc(-3.1% - 4px) 0 -4.2%; }
+  .event p, .event small { position: relative; z-index: 1; }
+  .event.blood.on { color: #ffb3ac; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 12px #000, 0 1px 3px #000; }
   @keyframes rise { 0% { transform: scale(.7); filter: brightness(3); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; filter: brightness(1); } }
   @media (prefers-reduced-motion: reduce) { .event.on img { animation: none; } }
   body.blood::before { filter: brightness(.6) sepia(1) saturate(6) hue-rotate(-50deg); }
-  .version { text-align: center; color: #7a726d; font-size: .75rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .version { text-align: center; color: #7a726d; font-size: .8rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .version.debug { color: var(--muted); }
   #install[hidden] { display: none; }
   body {
     margin: 0; color: var(--text); font-variant-numeric: lining-nums;
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 16px/1.45 var(--serif); font-variant-numeric: lining-nums;
     padding: max(16px, env(safe-area-inset-top)) 16px 32px;
   }
   main { max-width: 520px; margin: 0 auto; }
   header { text-align: center; margin: 0 0 16px; }
-  h1 { margin: 0; font-size: 2rem; }
-  h1 img { display: block; width: 100%; max-width: 250px; height: auto; margin: 44px auto 0; } /* más abajo, para que asome la luna */
-  /* Jugando, el logo va chico para dejarle lugar al juego */
-  body.playing h1 img { max-width: 190px; margin-top: 0; }
+  h1 { position: relative; width: 100%; max-width: 180px; margin: 60px auto 0; }
+  h1 img { display: block; width: 100%; height: auto; transition: opacity 1.2s; }
+  /* El logo cambia con la luna: negro (con resplandor, para que se lea) en luna llena y rojo en luna de sangre */
+  h1 .alt { position: absolute; left: 0; top: 0; opacity: 0; }
+  h1 .moon { filter: drop-shadow(0 0 1px #fff3d6) drop-shadow(0 0 9px rgba(255,236,196,.75)); }
+  body.moon h1 .base, body.blood h1 .base { opacity: 0; }
+  body.moon h1 .moon, body.blood h1 .blood { opacity: 1; }
+  /* Entrada: el logo y el subtítulo respiran como encabezado; reiniciar queda aparte, abajo */
+  body:not(.playing) header { margin: clamp(40px, 9vh, 84px) 0 clamp(36px, 7vh, 64px); }
+  body:not(.playing) header h1 { margin-top: 0; }
+  body:not(.playing) header p { margin-top: 16px; }
+  #setup .card.main { padding: 24px 20px; }
+  #setup label + label { margin-top: 20px; }
+  #start { margin-top: 24px; }
+  #setup .hint { margin: 18px 0 0; text-align: center; text-wrap: balance; }
+  #wipe { margin-top: clamp(20px, 5vh, 44px); }
+  body.playing h1 { margin-top: 14px; }
   body.playing header { margin-bottom: 10px; }
   body.playing header p { display: none; }
   header p { margin: 6px 0 0; color: #c9bfb5; font-family: var(--serif); font-size: .72rem; text-transform: uppercase; letter-spacing: .16em; }
@@ -105,7 +146,7 @@
   #bite:disabled, #useCard:disabled, #pactYes:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
   button.secondary { background: rgba(11,11,11,.88); border: 1px solid var(--line2); border-radius: 14px; color: #ddd2c6; font-size: 1.05rem; font-weight: 500; padding: 12px 8px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-  .hint { color: var(--muted); font-size: .85rem; margin: 12px 0 0; }
+  .hint { color: var(--muted); font-size: .92rem; margin: 12px 0 0; }
   .error { background: #3a0d10; border-color: var(--blood); color: #ffd6d8; }
 
   .me { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; }
@@ -125,7 +166,7 @@
   .hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#b3121f, #7b020d 60%, #8e0a15); border-radius: 15px; box-shadow: inset 0 0 0 1px #ec323d; transition: width .3s; }
   .hp.venomed i { background: linear-gradient(#2f9436, #1a5c1f 60%, #23702a); box-shadow: inset 0 0 0 1px #6fdc75; }
   .hp b { position: relative; display: block; text-align: center; font: 600 1.05rem/30px var(--serif); font-variant-numeric: lining-nums; }
-  #net { font-size: .8rem; color: var(--muted); }
+  #net { font-size: .88rem; color: var(--muted); }
   #net.on::before { content: "● "; color: var(--ok); }
   #net.off::before { content: "● "; color: var(--blood); }
   #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
@@ -140,15 +181,29 @@
     padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.45); border: 1px solid var(--line); margin-bottom: 8px;
   }
   ol.list li:last-child { margin-bottom: 0; }
-  ol.list li.empty { color: var(--muted); justify-content: center; font-size: .95rem; font-style: italic; background: none; border-color: transparent; border-top-color: var(--line); border-radius: 0; }
-  ol.list li.target { border-color: var(--blood); background: rgba(60,6,10,.5); }
+  ol.list li.empty { color: var(--muted); justify-content: center; font-size: .95rem; background: none; border-color: transparent; border-top-color: var(--line); border-radius: 0; }
+  /* Vacío mide igual que con una persona: si no, las cartas saltarían al acercarse alguien */
+  #nearest { margin-bottom: 18px; }
+  #nearest li {
+    height: 60px; padding: 0 14px; background: rgba(12,11,11,.88); transition: background .4s, border-color .4s, opacity .4s;
+    display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 5px 12px; align-content: center; align-items: center;
+  }
+  #nearest .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  #nearest .tag { justify-self: end; font: .8rem/1 var(--serif); padding: calc(5px - .1em) 9px calc(5px + .1em); /* minúsculas: un pelo más arriba */ transition: background .5s, box-shadow .5s; }
+  #nearest .life { height: 6px; border-radius: 3px; background: #8d7f78; overflow: hidden; }
+  #nearest .life i { display: block; height: 100%; border-radius: 3px; background: #c01824; transition: width .4s; }
+  #nearest .num { text-align: right; font: 600 .85rem/1.2 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: #e6d3c6; white-space: nowrap; }
+  #nearest [hidden] { display: none; }
+  #nearest li.empty { display: flex; border: 1px solid var(--line); border-radius: 12px; }
+  #nearest li.faint { opacity: .45; }
+  ol.list#nearest li.target { border-color: var(--blood); background: rgba(46,6,10,.92); }
   .tag { font-size: .8rem; padding: 3px 8px; border-radius: 999px; background: var(--blood-dim); color: #f3dcd2; white-space: nowrap; }
   .tag.hot { background: #a80f1b; box-shadow: inset 0 0 0 1px #ec323d; }
   .tag.grey { background: #232020; color: var(--muted); }
 
   details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
   details[open] summary { margin-bottom: 12px; }
-  .row { display: grid; grid-template-columns: 74px 1fr 64px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .9rem; }
+  .row { display: grid; grid-template-columns: 74px 1fr 84px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .9rem; }
   .row .name { white-space: nowrap; }
   .row.self .name { color: var(--muted); }
   .bar { height: 12px; border-radius: 6px; background: var(--bg); overflow: hidden; }
@@ -157,7 +212,7 @@
   .row.self .bar i { background: #555; }
   .row .db { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   canvas { width: 100%; height: 160px; display: block; background: var(--bg); border-radius: 10px; margin-top: 8px; }
-  #info, #selfcheck { display: block; margin-top: 8px; color: var(--muted); font-size: .8rem; }
+  #info, #selfcheck { display: block; margin-top: 8px; color: var(--muted); font-size: .85rem; }
 
   /* Cartas: una imagen por carta y una sola placa para todas; los textos van encima como texto real */
   #hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; margin-bottom: 14px; }
@@ -174,7 +229,7 @@
   .vc .vc-gray { filter: grayscale(1) brightness(.5); }
   .vc .vc-color { clip-path: inset(calc(100% - var(--p, 100%)) 0 0 0); }
   .vc .vc-line {
-    position: absolute; left: 12%; width: 76%; height: 2px; bottom: calc(20.5% + 79.5% * var(--f, 1));
+    position: absolute; left: 5%; width: 90%; height: 2px; bottom: calc(17.9% + 82.1% * var(--f, 1));
     background: #ff4a52; box-shadow: 0 0 8px 2px rgba(255,60,70,.8); display: none;
   }
   .vc.charging .vc-line, .vc.active .vc-line { display: block; }
@@ -186,20 +241,20 @@
   @keyframes pop { 0% { transform: scale(1); filter: brightness(1); } 30% { transform: scale(1.08); filter: brightness(1.7); } 100% { transform: scale(1); filter: brightness(1); } }
   @media (prefers-reduced-motion: reduce) { .vc.pop { animation: none; } }
   .vc {
-    display: block; position: relative; width: 100%; aspect-ratio: 416 / 493; container-type: inline-size;
+    display: block; position: relative; width: 100%; aspect-ratio: 416 / 564; container-type: inline-size;
     font-family: var(--serif); font-variant-numeric: lining-nums; font-weight: 700; color: #ffe9c9;
   }
   .vc img { position: absolute; display: block; }
-  .vc .vc-art { top: 0; left: 7.7%; width: 84.6%; height: 79.5%; }
-  .vc .vc-plate { bottom: 0; left: 0; width: 100%; height: 20.1%; }
+  .vc .vc-art { top: 0; left: 0; width: 100%; height: 82.1%; }
+  .vc .vc-plate { bottom: 0; left: 0; width: 100%; height: 17.55%; }
   .vc span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; line-height: 1; white-space: nowrap; }
   .vc .vc-name, .vc .vc-fx { text-transform: uppercase; } /* --fit lo achica si no entra (fitText) */
-  .vc .vc-name { top: 57.7%; color: #2b1208; font-size: calc(7.6cqw * var(--fit, 1)); }
-  .vc .vc-cost { top: 69%; font-size: 8.8cqw; display: flex; align-items: center; justify-content: center; gap: .28em; }
+  .vc .vc-name { top: 59.6%; color: #2b1208; font-size: calc(8.8cqw * var(--fit, 1)); }
+  .vc .vc-cost { top: 71.3%; font-size: 10.2cqw; display: flex; align-items: center; justify-content: center; gap: .28em; }
   .vc .vc-cost img { position: static; height: .98em; width: auto; }
-  .vc .vc-fx { top: 90%; font-size: calc(9.2cqw * var(--fit, 1)); }
-  .vc-tall .vc-name { top: 60.7%; }
-  .vc-tall .vc-cost { top: 71%; }
+  .vc .vc-fx { top: 91.2%; font-size: calc(8.8cqw * var(--fit, 1)); }
+  .vc-tall .vc-name { top: 62.7%; }
+  .vc-tall .vc-cost { top: 73.3%; }
   #sheet, #pactSheet {
     position: fixed; inset: 0; z-index: 15; background: rgba(5,4,4,.95);
     display: flex; flex-direction: column; align-items: center;
@@ -228,7 +283,14 @@
     font-family: var(--serif); line-height: 1.1; white-space: nowrap;
     text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000, 0 0 14px #000, 0 0 22px #000;
   }
+  /* Sombra detrás del texto: el pergamino es claro */
+  .pb span::before { content: ""; position: absolute; inset: 24% 16%; z-index: -1; border-radius: 50%; background: rgba(14,3,4,.55); filter: blur(14px); }
+  .pb span:has(small:empty)::before { inset: 34% 20%; background: rgba(14,3,4,.6); } /* solo el título: menos sombra */
+  .pb { isolation: isolate; }
+  .pb img { position: relative; z-index: -2; }
   .pb b { font-weight: 600; font-size: calc(1.75rem * var(--fit, 1)); letter-spacing: .02em; color: #fff1d6; }
+  /* El título va igual que los demás títulos (h2); los nombres del pacto, grandes */
+  .pb.title b { font-size: clamp(.72rem, 3.6vw, .88rem); line-height: 1.3; color: #f3e6d4; text-transform: uppercase; letter-spacing: .1em; }
   .pb small { margin: 3px 0 0; font-size: 1rem; font-weight: 600; color: #ffd98a; opacity: 1; }
   .pb small:empty { display: none; }
   #pactSheet { background: rgba(5,4,4,.97); }
@@ -249,7 +311,16 @@
   #pactBody button { margin-bottom: 10px; }
   #pactNo { margin-bottom: 10px; }
   #pactYes[hidden], #pactNo[hidden] { display: none; }
-  #sheetCard { width: min(270px, 70vw, 40vh); margin: auto; }
+  /* Abierta va sin la etiqueta de abajo: lo mismo está escrito en el texto, y el tiempo, en el botón */
+  #sheetCard { width: min(290px, 76vw, 44vh); margin: auto; }
+  #sheetCard .vc { aspect-ratio: 352 / 392; }
+  #sheetCard .vc-plate, #sheetCard .vc-fx { display: none; }
+  #sheetCard .vc-art { height: 100%; }
+  #sheetCard .vc-line { bottom: calc(100% * var(--f, 1)); }
+  #sheetCard .vc-name { top: 72.6%; }
+  #sheetCard .vc-cost { top: 86.8%; }
+  #sheetCard.vc-tall .vc-name { top: 76.4%; }
+  #sheetCard.vc-tall .vc-cost { top: 89.3%; }
   #sheetText { margin: 12px 0 16px; }
   #sheetText b { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 1.1rem; color: #ffe9c9; }
   #sheetText, #askText, #toast { text-wrap: balance; } /* renglones parejos */
@@ -303,10 +374,11 @@
 </style>
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
 <main>
   <header>
-    <h1><img src="img/logo.webp" alt="Bite Me!" width="1080" height="501"></h1>
-    <p>Prueba de juego por ultrasonido</p>
+    <h1><img class="base" src="img/logo-white.webp" alt="Bite Me!" width="887" height="225"><img class="alt moon" src="img/logo-moon.webp" alt="" width="903" height="234"><img class="alt blood" src="img/logo-blood.webp" alt="" width="886" height="234"></h1>
+    <p>Party game por ultrasonido</p>
   </header>
 
   <div id="err" class="card error" hidden></div>
@@ -318,13 +390,12 @@
         <input type="text" id="name" maxlength="16" placeholder="Drácula" autocomplete="nickname">
       </label>
       <label>Sala (todos los jugadores la misma)
-        <input type="text" id="room" maxlength="24" value="fiesta" autocapitalize="none" autocomplete="off">
+        <input type="text" id="room" maxlength="24" autocapitalize="words" autocomplete="off">
       </label>
       <button id="start">Entrar a la sala</button>
-      <button id="wipe" class="secondary" style="margin-top:10px">Reiniciar todo</button>
       <p class="hint">
-        Subí el volumen del celular al máximo y no uses auriculares ni Bluetooth.
-        Si volvés a entrar a la misma sala, seguís con tu HP. Con <b>Reiniciar todo</b>, la sala entera arranca de cero.
+        Subí el volumen del celular al máximo y no uses auriculares.
+        Si volvés a entrar a la misma sala, seguís con tu HP.
       </p>
     </div>
     <div class="card" id="install" hidden>
@@ -334,27 +405,25 @@
         En iPhone: tocá <b>Compartir</b> (el cuadrado con la flecha) y después <b>Agregar a inicio</b>.
       </p>
     </div>
+    <button id="wipe" class="secondary">Reiniciar todo</button>
   </section>
 
   <!-- ===== Juego ===== -->
   <section id="run" hidden>
+    <div id="event" class="event" hidden><img id="eventImg" alt="" width="1000" height="302"><p id="eventText"></p><small id="eventTime"></small></div>
+
     <div class="card main">
       <div class="me">
         <strong id="meName"></strong>
         <div id="active"></div>
       </div>
-      <div class="hp" id="hpBox"><i id="hpBar"></i><b id="hpText"></b></div>
+      <div class="hp" id="hpBox"><i></i><b></b></div>
       <div id="dead" hidden>☠️ Moriste</div>
       <span id="net" class="off">Conectando…</span>
       <div id="shields" hidden></div>
     </div>
 
-    <div id="event" class="event" hidden><img id="eventImg" alt="" width="1000" height="235"><p id="eventText"></p><small id="eventTime"></small></div>
-
-    <div class="card">
-      <h2>Más cercanos</h2>
-      <ol class="list" id="nearest"></ol>
-    </div>
+    <ol class="list" id="nearest" aria-label="Más cercanos"></ol>
 
     <h2>Cartas</h2>
     <div id="hand"></div>
@@ -365,7 +434,7 @@
       <ol class="list" id="players"></ol>
     </div>
 
-    <button id="pact"><div class="pb" id="pactBanner"><img src="img/pact.webp" alt="" width="1000" height="333"><span><b>Pacto de sangre</b><small></small></span></div></button>
+    <button id="pact"><div class="pb title" id="pactBanner"><img src="img/pact-seal.webp" alt="" width="1000" height="334"><span><b>Pacto de sangre</b><small></small></span></div></button>
 
     <div class="btns">
       <button id="pocketBtn" class="secondary">🌑 Modo bolsillo</button>
@@ -398,6 +467,8 @@
   <p class="version" id="version"></p>
 </main>
 
+<div id="hud" aria-hidden="true"><div><div class="hp"><i></i><b></b></div></div></div>
+
 <div id="biteBar" hidden>
   <button id="bite" disabled><img src="img/drop-white.webp" alt="">Succionar<small id="biteSub">Nadie cerca</small></button>
 </div>
@@ -410,7 +481,7 @@
 </div>
 
 <div id="pactSheet" hidden role="dialog" aria-modal="true">
-  <div class="pb" id="pactTop"><img src="img/pact.webp" alt="" width="1000" height="333"><span><b>Pacto de sangre</b><small></small></span></div>
+  <div class="pb title" id="pactTop"><img src="img/pact-seal.webp" alt="" width="1000" height="334"><span><b>Pacto de sangre</b><small></small></span></div>
   <div id="pactBody"></div>
   <button id="pactNo" class="secondary"></button>
   <button id="pactYes"></button>
@@ -451,7 +522,8 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.28',            // subirla en cada publicación
+    VERSION: 'v0.29',            // subirla en cada publicación
+    ROOM: 'Cripta',              // sala que viene escrita al abrir
 
     // Juego
     HP_START: 100,
@@ -507,6 +579,7 @@
       { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3 imparables', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3, noGarlic: true }
     ],
     EVENT_WARN_MS: 60000,        // aviso 1 min antes de que empiece
+    SKY_MOON: 0.55,              // brillo de la luna del cielo cuando no pasa nada (1 = al máximo)
 
     // Proximidad por ultrasonido
     CHANNELS: 8,
@@ -516,6 +589,14 @@
     ON_DB: 12, OFF_DB: 8,        // umbrales de detección (con histéresis)
     ANALYZE_MS: 100,             // análisis 10 veces por segundo (batería)
     SCORE_SMOOTH: 0.5,           // suavizado entre análisis (0 = nada, 1 = congelado)
+    // Lo que se muestra de los cercanos es orientativo y va más calmo que la medición
+    CALM: {
+      SMOOTH_MS: 1200,           // qué tan lento sigue a la señal (más = más lento)
+      MARGIN_DB: 3,              // cuánto hay que pasarse del límite para cambiar de cartel
+      HOLD_MS: 2000,             // tiempo mínimo entre un cartel y otro, y entre cambios de orden
+      SWAP_DB: 4,                // cuánto más cerca tiene que estar otro para pasar adelante
+      LINGER_MS: 2500            // cuánto queda en la lista, atenuado, el que se dejó de oír
+    },
 
     // Red
     SCAN_MS: 1000,               // al entrar, cuánto espera la lista de la sala para elegir canal
@@ -537,11 +618,11 @@
   try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (_) {}
   if (!saved.id) saved.id = Math.random().toString(36).slice(2, 10);
   $('name').value = saved.name || '';
-  $('room').value = saved.room || 'fiesta';
+  $('room').value = saved.roomName || CONFIG.ROOM;
   const save = () => localStorage.setItem(STORE, JSON.stringify(saved));
   save();
 
-  let myCh = 1, base = 18000, room = 'fiesta', myName = '';
+  let myCh = 1, base = 18000, room = '', roomName = '', myName = ''; // room: la sala en la red; roomName: como se muestra
   let playing = false;
   const freqOf = ch => base + (ch - 1) * STEP;
 
@@ -568,10 +649,19 @@
     applyGain();
     publishPresence();
   }
+  const hpBoxes = [$('hpBox'), document.querySelector('#hud .hp')]; // la grande y la fija
+  // Al bajar, la vida y las cartas activas pasan a la barra fija; al volver arriba, a su lugar
+  if (window.IntersectionObserver) new IntersectionObserver(([e]) => {
+    const gone = !e.isIntersecting && e.boundingClientRect.width > 0;
+    $('hud').classList.toggle('show', gone);
+    (gone ? $('hud').firstElementChild : document.querySelector('.me')).append($('active'));
+  }, { threshold: .5 }).observe($('hpBox'));
   function renderHp() {
     const v = saved.hp;
-    $('hpBar').style.width = Math.min(100, v / HP_START * 100) + '%';
-    $('hpText').textContent = v + ' HP';
+    for (const box of hpBoxes) {
+      box.firstElementChild.style.width = Math.min(100, v / HP_START * 100) + '%';
+      box.lastElementChild.textContent = v + ' HP';
+    }
     $('dead').hidden = v > 0;
     $('pocketHp').textContent = v + ' HP';
   }
@@ -617,14 +707,18 @@
     const soon = !s.active && s.next && s.next.msTo <= CONFIG.EVENT_WARN_MS ? s.next : null;
     const ev = s.active || (soon && soon.ev);
     el.hidden = !ev;
-    document.body.classList.toggle('blood', !!s.active && s.active.id === 'blood'); // tiñe el fondo
+    for (const e of CONFIG.EVENTS) document.body.classList.toggle(e.id, s.active === e); // logo y, con sangre, tinte del fondo
+    // La luna del cielo: tenue, se enciende en el minuto previo y al empezar se muda al banner
+    const near = soon ? 1 - soon.msTo / CONFIG.EVENT_WARN_MS : 0, sky = $('sky');
+    sky.style.opacity = s.active ? 0 : (CONFIG.SKY_MOON + (1 - CONFIG.SKY_MOON) * near).toFixed(2);
+    sky.style.setProperty('--red', soon && ev.id === 'blood' ? near.toFixed(2) : 0);
     if (ev) {
       const cls = 'event ' + ev.id + (s.active ? ' on' : '');
       if (el.className !== cls) el.className = cls;
       const img = $('eventImg'), src = `img/${ev.id}.webp`;
       if (img.getAttribute('src') !== src) { img.src = src; img.alt = ev.name; }
-      $('eventText').textContent = ev.desc;
-      $('eventTime').textContent = s.active ? `Quedan ${mmss(s.msLeft)}` : `${ev.name} en ${mmss(soon.msTo)}`;
+      $('eventText').textContent = s.active ? ev.desc : `${ev.name} en ${mmss(soon.msTo)}`;
+      $('eventTime').textContent = s.active ? `Quedan ${mmss(s.msLeft)}` : ev.desc;
     }
     if (s.active) {
       // Avisar solo cuando empieza mientras jugás (no al entrar con el evento ya en curso)
@@ -691,6 +785,10 @@
   let ctx, osc, gain, analyser, stream, buf, raf, wakeLock;
   const score = new Array(N + 1).fill(0);
   const detected = new Array(N + 1).fill(false);
+  // Versión calma de lo anterior, para mostrar: señal, cartel (0 lejos, 1 cerca, 2 muy cerca) y orden de la lista
+  const calm = new Array(N + 1).fill(0), level = new Array(N + 1).fill(0);
+  const levelAt = new Array(N + 1).fill(0), seenAt = new Array(N + 1).fill(0);
+  let order = [], orderAt = 0, calmAt = 0;
 
   const rows = [];
   for (let ch = 1; ch <= N; ch++) {
@@ -759,7 +857,7 @@
     stream && stream.getTracks().forEach(t => t.stop());
     ctx && ctx.close().catch(() => {});
     ctx = osc = gain = analyser = stream = null;
-    score.fill(0); detected.fill(false);
+    score.fill(0); detected.fill(false); seenAt.fill(0); order = [];
   }
 
   function audioHealthy() {
@@ -870,7 +968,7 @@
 
   function setNet(on, txt) {
     $('net').className = on ? 'on' : 'off';
-    $('net').textContent = on ? 'Conectado a la sala «' + room + '»' : (txt || 'Sin conexión');
+    $('net').textContent = on ? `Conectado a la sala «${roomName}»` : (txt || 'Sin conexión');
   }
 
   function publishPresence() {
@@ -1115,11 +1213,7 @@
   // ---------- Morder ----------
   let cooldownUntil = 0, target = 0;
 
-  function nearby() {
-    const list = [];
-    for (let ch = 1; ch <= N; ch++) if (ch !== myCh && detected[ch] && isAlive(ch)) list.push(ch);
-    return list.sort((a, b) => score[b] - score[a]);
-  }
+  const nearby = () => order.filter(ch => ch !== myCh && detected[ch] && isAlive(ch));
   // Con un pacto sellado, el compañero no es blanco de mordidas ni ataques (sí se le puede dar HP)
   const currentTargets = () => nearby().filter(ch => !pactWith((players[ch] || {}).id));
 
@@ -1187,7 +1281,7 @@
     bullet: c => [`Perfora ${c.dmg} HP`, `Le saca ${c.dmg} HP al más cercano, aunque esté lejos, y atraviesa el crucifijo y el espejo.`]
   };
   const cardFx = c => CARD_TEXT[c.id](c)[0];
-  const cardTargets = c => (c.give ? nearby() : currentTargets()).filter(ch => !c.near || score[ch] > CONFIG.NEAR_DB).slice(0, c.splash || 1);
+  const cardTargets = c => (c.give ? nearby() : currentTargets()).filter(ch => !c.near || level[ch] === 2).slice(0, c.splash || 1);
   const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
     <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop-card.webp" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
 
@@ -1255,7 +1349,7 @@
     return '';
   }
 
-  // Achica el texto si es más ancho que su cartel (cada celular usa su propia letra)
+  // Achica el texto si es más ancho que su cartel
   function fitText(vc, sel, max) {
     const el = vc.querySelector(sel), range = document.createRange();
     el.style.setProperty('--fit', 1);
@@ -1263,6 +1357,11 @@
     const w = range.getBoundingClientRect().width / vc.getBoundingClientRect().width;
     if (w > max) el.style.setProperty('--fit', (max / w).toFixed(3));
   }
+
+  // Si la letra termina de cargar con las cartas ya armadas, se vuelven a medir
+  if (document.fonts) Promise.all([400, 700].map(w => document.fonts.load(w + ' 16px "Bite Serif"'))).then(() => {
+    for (const vc of document.querySelectorAll('.vc')) delete vc.dataset.fit;
+  }).catch(() => {});
 
   // Pinta el estado de una carta (en la mano o ampliada). Solo toca la página si algo cambió.
   function paintCard(vc, c) {
@@ -1287,8 +1386,8 @@
     const changed = el.textContent !== fx;
     if (changed) el.textContent = fx;
     if ((changed || !vc.dataset.fit) && vc.clientWidth) {
-      if (!vc.dataset.fit) fitText(vc, '.vc-name', .59);
-      fitText(vc, '.vc-fx', .82);
+      if (!vc.dataset.fit) fitText(vc, '.vc-name', .69);
+      fitText(vc, '.vc-fx', .8);
       vc.dataset.fit = 1;
     }
   }
@@ -1334,7 +1433,7 @@
     if (cursedLeft() > 0) info.unshift('📕 Maldito: sin cartas ' + mmss(cursedLeft()));
     const sick = saved.venomed;
     if (sick) info.unshift(`☠️ Envenenado: −${CONFIG.VENOM.dmg} HP, ${sick.left} ${sick.left === 1 ? 'vez' : 'veces'} más`);
-    $('hpBox').classList.toggle('venomed', !!sick);
+    for (const box of hpBoxes) box.classList.toggle('venomed', !!sick);
     $('shields').hidden = !info.length;
     $('shields').textContent = info.join(' · ');
     if (openCard) {
@@ -1403,14 +1502,81 @@
       else if (detected[ch] && score[ch] < OFF_DB) detected[ch] = false;
     }
 
+    calmDown();
     render();
     if ($('debug').open && !pocketOn) draw(floor);
   }
 
-  function closeness(s) {
-    if (s > CONFIG.NEAR_DB) return ['muy cerca', 'hot'];
-    if (s > CONFIG.MID_DB) return ['cerca', ''];
-    return ['lejos', ''];
+  function calmDown() {
+    const C = CONFIG.CALM, now = Date.now();
+    const k = 1 - Math.exp(-Math.min(1000, now - calmAt) / C.SMOOTH_MS);
+    calmAt = now;
+    for (let ch = 1; ch <= N; ch++) {
+      const known = order.includes(ch);
+      if (detected[ch]) seenAt[ch] = now;
+      if (ch === myCh || now - seenAt[ch] > C.LINGER_MS) { if (known) order = order.filter(x => x !== ch); continue; }
+      if (!known) { // recién llega: arranca con lo que se mide
+        calm[ch] = score[ch]; levelAt[ch] = 0; order.push(ch);
+        level[ch] = calm[ch] > CONFIG.NEAR_DB ? 2 : calm[ch] > CONFIG.MID_DB ? 1 : 0;
+        continue;
+      }
+      if (!detected[ch]) continue; // se dejó de oír: queda como estaba
+      calm[ch] += (score[ch] - calm[ch]) * k;
+      const v = calm[ch], up = C.MARGIN_DB, l = level[ch];
+      const want = v > CONFIG.NEAR_DB + up ? 2 : v < CONFIG.MID_DB - up ? 0 : l === 2 && v < CONFIG.NEAR_DB - up ? 1 : l === 0 && v > CONFIG.MID_DB + up ? 1 : l;
+      if (want !== l && now - levelAt[ch] >= C.HOLD_MS) { level[ch] = want; levelAt[ch] = now; }
+    }
+    if (now - orderAt < C.HOLD_MS) return;
+    for (let swapped = true; swapped;) {
+      swapped = false;
+      for (let i = 1; i < order.length; i++) if (calm[order[i]] > calm[order[i - 1]] + C.SWAP_DB) {
+        [order[i - 1], order[i]] = [order[i], order[i - 1]];
+        swapped = true; orderAt = now;
+      }
+    }
+  }
+  const LEVELS = ['lejos', 'cerca', 'muy cerca'];
+
+  // Un renglón por persona. Se reusa y solo se toca lo que cambió, para que los cambios sean suaves
+  const nearRows = {};
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const noOne = Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Nadie cerca todavía…' });
+  function nearRow(ch) {
+    if (nearRows[ch]) return nearRows[ch];
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="who"></span><span class="tag"></span><span class="life"><i></i></span><span class="num"></span>';
+    const [who, tag, life, num] = li.children;
+    return nearRows[ch] = { li, who, tag, life, num };
+  }
+  function renderNearest() {
+    const ol = $('nearest');
+    const list = order.filter(ch => ch !== myCh && isAlive(ch) && !pactWith((players[ch] || {}).id)).slice(0, 3);
+    for (const ch of list) {
+      const w = nearRow(ch), p = players[ch], hp = p && p.hp != null ? p.hp : null, txt = LEVELS[level[ch]];
+      const key = [nameOf(ch), hp, txt].join('|');
+      if (w.key !== key) {
+        w.key = key;
+        w.who.textContent = nameOf(ch);
+        w.life.hidden = w.num.hidden = hp === null;
+        w.life.firstElementChild.style.width = Math.min(100, hp / HP_START * 100) + '%';
+        w.num.textContent = hp + ' HP';
+        if (w.tag.textContent !== txt) {
+          w.tag.textContent = txt;
+          if (smooth && w.li.isConnected) w.tag.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
+        }
+      }
+      w.tag.classList.toggle('hot', level[ch] === 2);
+      w.li.classList.toggle('target', ch === target);
+      w.li.classList.toggle('faint', !detected[ch]);
+    }
+    const els = list.length ? list.map(ch => nearRows[ch].li) : [noOne];
+    if (els.length === ol.children.length && els.every((el, i) => el === ol.children[i])) return;
+    const y = new Map([...ol.children].map(el => [el, el.offsetTop]));
+    ol.replaceChildren(...els);
+    if (smooth) for (const el of els) {
+      if (!y.has(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+      else if (y.get(el) !== el.offsetTop) el.animate([{ transform: `translateY(${y.get(el) - el.offsetTop}px)` }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+    }
   }
 
   function render() {
@@ -1420,17 +1586,7 @@
     if (pocketOn) return;
     renderCards();
 
-    const ol = $('nearest');
-    if (!list.length) {
-      ol.innerHTML = '<li class="empty">Nadie detectado todavía…</li>';
-    } else {
-      ol.innerHTML = list.slice(0, 3).map((ch, i) => {
-        const [txt, cls] = closeness(score[ch]);
-        const p = players[ch];
-        const hpTxt = p && p.hp != null ? ` · ${p.hp} HP` : '';
-        return `<li class="${i === 0 ? 'target' : ''}"><span>🧛 ${esc(nameOf(ch))}${hpTxt}</span><span class="tag ${cls}">${txt}</span></li>`;
-      }).join('');
-    }
+    renderNearest();
 
     if ($('debug').open) {
       for (let ch = 1; ch <= N; ch++) {
@@ -1438,7 +1594,7 @@
         r.classList.toggle('self', ch === myCh);
         r.classList.toggle('on', detected[ch] && ch !== myCh);
         r.querySelector('i').style.width = Math.min(100, s / 40 * 100) + '%';
-        r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + ' dB';
+        r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + (order.includes(ch) ? ' → ' + calm[ch].toFixed(0) : '') + ' dB';
       }
       const self = score[myCh];
       let msg;
@@ -1770,6 +1926,7 @@
     const w = box.clientWidth;
     if (!w || (b.textContent === title && box.dataset.w === String(w))) return;
     b.textContent = title;
+    box.classList.toggle('title', title === 'Pacto de sangre');
     box.dataset.w = w;
     b.style.setProperty('--fit', 1);
     b.style.setProperty('--fit', Math.min(1, w * .84 / b.getBoundingClientRect().width).toFixed(3));
@@ -1782,15 +1939,15 @@
     paintBanner($('pactBanner'), title, sub);
     if ($('pactSheet').hidden) return;
 
+    // En la ventana, el banner lleva solo el título: nombres y plazos van debajo
     const sec = (h, t) => `<section><h3>${h}</h3><p>${t}</p></section>`, big = t => `<p class="big">${esc(t)}</p>`;
     const lines = (who, what, when) => `<div class="lines"><b>${esc(who)}</b><span>${what}</span><small>${when}</small></div>`;
     const rules = sec('Dura ' + mins(PACT.MS).replace('min', 'minutos'), 'No se pueden morder, y el daño que recibe uno se reparte entre los dos.') +
       sec('Si son leales', `Al final ganan ${PACT.BONUS} HP cada uno.`) +
       sec('Si hay traición', `Estando cerca, uno le roba ${PACT.STEAL} HP al otro. Tarda ${PACT.BETRAY_MS / 1000} s: si en ese rato traicionan los dos, los dos pierden ${PACT.STEAL}.`);
-    let html, no = 'Cerrar', yes = '', why = '', top = title, topSub = sub;
+    let html, no = 'Cerrar', yes = '', why = '';
     if (pactView === 'end' && pactResult) {
       html = big(pactResult.title) + `<p>${esc(pactResult.text)}</p>`;
-      top = pactResult.name ? `${myName} & ${pactResult.name}` : 'Pacto de sangre'; topSub = '';
     } else if (!p && pactView === 'pick') {
       const list = Object.keys(players).map(Number).filter(ch => players[ch].id !== saved.id && !players[ch].off && players[ch].hp > 0);
       html = big('¿A quién se lo proponés?') + (list.map(ch => `<button class="secondary" data-ch="${ch}">${esc(nameOf(ch))}</button>`).join('') || '<p>No hay nadie más en la sala.</p>');
@@ -1800,14 +1957,12 @@
       no = 'Cancelar'; yes = 'Elegir con quién';
       why = !(saved.hp > 0) ? 'Estás muerto' : '';
     } else if (st === 'asked') {
-      // El plazo va abajo, en las tres líneas: en el banner solo queda el título
-      topSub = '';
       html = lines(p.name, 'te ofrece un pacto', `${left} para responder`) + sec('Cómo se sella', `Si aceptás, tienen ${mins(PACT.SEEK_MS)} para encontrarse.`) + rules;
       no = 'Rechazar'; yes = 'Aceptar';
-    } else if (st === 'offer') { topSub = ''; html = lines(p.name, 'todavía no respondió', `Le quedan ${left}`) + rules; yes = 'Retirar la propuesta'; }
-    else if (st === 'seek') { topSub = ''; html = lines('Buscá a ' + p.name, 'y acerquen los celulares', `${left} para encontrarse`) + sec('Todavía no hay pacto', 'Hasta que se selle, se pueden morder igual.') + rules; yes = 'Cancelar el pacto'; }
+    } else if (st === 'offer') { html = lines(p.name, 'todavía no respondió', `Le quedan ${left}`) + rules; yes = 'Retirar la propuesta'; }
+    else if (st === 'seek') { html = lines('Buscá a ' + p.name, 'y acerquen los celulares', `${left} para encontrarse`) + sec('Todavía no hay pacto', 'Hasta que se selle, se pueden morder igual.') + rules; yes = 'Cancelar el pacto'; }
     else {
-      html = rules;
+      html = lines(us, 'tienen un pacto', `${left} para el final`) + rules;
       yes = 'Traicionar a ' + p.name;
       const now = Date.now();
       if (p.betray) why = now < p.betray ? `Traición en marcha… ${Math.ceil((p.betray - now) / 1000)} s` : `Esperando a que ${p.name} se conecte`;
@@ -1815,7 +1970,6 @@
       else if (shieldLeft('bat')) why = 'Sos murciélago';
       else if (!pactNear(p)) why = `Acercate a ${p.name} para traicionar`;
     }
-    paintBanner($('pactTop'), top, topSub);
     const body = $('pactBody');
     if (body.dataset.html !== html) { body.dataset.html = html; body.innerHTML = html; }
     $('pactNo').textContent = no;
@@ -1878,7 +2032,7 @@
     });
   });
   $('newGame').addEventListener('click', () => {
-    ask(`¿Empezar una partida nueva? Todos en la sala «${room}» vuelven a ${HP_START} HP y se quita a los que están en el ataúd. No se puede deshacer.`, 'Empezar de cero', startNewGame);
+    ask(`¿Empezar una partida nueva? Todos en la sala «${roomName}» vuelven a ${HP_START} HP y se quita a los que están en el ataúd. No se puede deshacer.`, 'Empezar de cero', startNewGame);
   });
 
   // ---------- Entrar / salir ----------
@@ -1886,8 +2040,13 @@
     showError('');
     myName = $('name').value.trim();
     if (!myName) { showError('Poné tu nombre para entrar.'); $('name').focus(); return false; }
-    room = ($('room').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'fiesta');
-    $('room').value = room;
+    // Para la red no cuentan mayúsculas, espacios ni acentos: «cripta» y «CRIPTA» son la misma sala
+    const roomId = t => t.normalize('NFD').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    roomName = $('room').value.trim().replace(/\s+/g, ' ');
+    if (!roomId(roomName)) roomName = CONFIG.ROOM;
+    roomName = roomName[0].toUpperCase() + roomName.slice(1);
+    room = roomId(roomName);
+    $('room').value = roomName;
     return true;
   }
   async function start(wipe) {
@@ -1918,7 +2077,7 @@
 
     wipePending = wipe;
     const sameGame = !wipe && sameRoom && typeof saved.hp === 'number';
-    Object.assign(saved, { name: myName, room, ch: myCh });
+    Object.assign(saved, { name: myName, room, roomName, ch: myCh });
     if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.game = ''; Object.assign(saved, cleanState()); }
     // (también si el reloj del celular se atrasó y el reparto quedó en el futuro)
     if (!sameGame || !(saved.dealtAt <= Date.now())) dealHand(); else buildHand();
@@ -1960,14 +2119,16 @@
     wakeLock = null;
     $('run').hidden = true;
     $('biteBar').hidden = true;
-    document.body.classList.remove('playing', 'blood');
+    document.body.classList.remove('playing', 'moon', 'blood');
+    $('sky').style.opacity = 1;
+    $('sky').style.setProperty('--red', 0);
     $('setup').hidden = false;
   }
 
   $('start').addEventListener('click', () => start(false));
   $('wipe').addEventListener('click', () => {
     if ($('wipe').disabled || !readForm()) return;
-    ask(`¿Reiniciar la sala «${room}» y entrar? Todos arrancan de cero con ${HP_START} HP, también los que ya están jugando. No se puede deshacer.`, 'Reiniciar todo', () => start(true));
+    ask(`¿Reiniciar la sala «${roomName}» y entrar? Todos arrancan de cero con ${HP_START} HP, también los que ya están jugando. No se puede deshacer.`, 'Reiniciar todo', () => start(true));
   });
   $('leave').addEventListener('click', leave);
   $('reset').addEventListener('click', () => { breakPact('left'); Object.assign(saved, cleanState()); setHp(HP_START); toast('HP reiniciado a 100'); });
