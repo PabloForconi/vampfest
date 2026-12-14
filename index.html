@@ -33,7 +33,7 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
-  /* Fondo fijo en dos piezas, para que castillo y cortinas se vean enteros en cualquier alto de pantalla */
+  /* Fondo fijo en tres piezas, para que castillo y cortinas se vean enteros en cualquier alto de pantalla */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
     /* Tres partes: arriba y abajo mantienen su forma, la del medio se estira según el alto del celular */
@@ -84,7 +84,15 @@
   @media (prefers-reduced-motion: reduce) { .event.on img { animation: none; } }
   body.blood::before { filter: brightness(.6) sepia(1) saturate(6) hue-rotate(-50deg); }
   .version { text-align: center; color: #7a726d; font-size: .8rem; margin: 18px auto 0; padding: 8px 16px; width: fit-content; cursor: pointer; user-select: none; -webkit-user-select: none; }
-  .version.debug { color: var(--muted); }
+  body.playing .version, body.tech .version { display: none; } /* la versión va solo en la Entrada */
+  /* Pantalla oculta: se abre tocando la versión */
+  #tech .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  #tech .tabs button[aria-selected="true"] { background: var(--blood-dim); border-color: var(--blood); color: var(--text); }
+  #tech iframe { display: block; width: 100%; height: 900px; border: 0; }
+  #tech [hidden] { display: none; }
+  #roomWho { margin: 0 0 12px; }
+  #roomList { margin-bottom: 16px; }
+  #roomNew:disabled { filter: grayscale(1) brightness(.7); }
   #install[hidden] { display: none; }
   body {
     margin: 0; color: var(--text); font-variant-numeric: lining-nums;
@@ -108,7 +116,6 @@
   #setup label + label { margin-top: 20px; }
   #start { margin-top: 24px; }
   #setup .hint { margin: 18px 0 0; text-align: center; text-wrap: balance; }
-  #wipe { margin-top: clamp(20px, 5vh, 44px); }
   body.playing h1 { margin-top: 14px; }
   body.playing header { margin-bottom: 10px; }
   body.playing header p { display: none; }
@@ -141,7 +148,7 @@
     width: 100%; border: 0; padding: 16px; background: none;
     font: 600 1.25rem/1.3 var(--serif); color: #f6ebdd; cursor: pointer;
   }
-  #start, #bite, #useCard, #resumeBtn, #askYes, #pactYes { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
+  #start, #bite, #useCard, #resumeBtn, #askYes, #pactYes, #winMore, #roomNew { border: 18px solid transparent; border-image: var(--plate) 18 fill / 18px stretch; padding: 2px 8px; }
   #start:active, #bite:active:enabled, #useCard:active:enabled, #pactYes:active:enabled { filter: brightness(1.2); }
   #bite:disabled, #useCard:disabled, #pactYes:disabled { border-image-source: var(--plate-off); color: #c9b3a8; cursor: default; }
   button.secondary { background: rgba(11,11,11,.88); border: 1px solid var(--line2); border-radius: 14px; color: #ddd2c6; font-size: 1.05rem; font-weight: 500; padding: 12px 8px; }
@@ -171,8 +178,9 @@
   #net.off::before { content: "● "; color: var(--blood); }
   #dead { text-align: center; font-size: 1.3rem; padding: 6px 0 0; }
 
-  #bite { font-size: 1.6rem; line-height: 1.15; }
-  #bite img { width: auto; height: 1em; vertical-align: -.1em; margin-right: .35em; filter: drop-shadow(0 0 5px rgba(255,40,50,.6)); }
+  #bite { font-size: clamp(1.3rem, 7.1vw, 1.6rem); line-height: 1.15; }
+  #bite img { width: auto; height: 1em; vertical-align: -.1em; margin: 0 .35em; filter: drop-shadow(0 0 5px rgba(255,40,50,.6)); }
+  #bite span { text-transform: uppercase; letter-spacing: .06em; margin-right: -.06em; }
   #bite small { display: block; margin-top: 4px; font-size: .8rem; font-weight: 500; letter-spacing: .1em; opacity: .9; }
 
   ol.list { margin: 0; padding: 0; list-style: none; }
@@ -201,8 +209,6 @@
   .tag.hot { background: #a80f1b; box-shadow: inset 0 0 0 1px #ec323d; }
   .tag.grey { background: #232020; color: var(--muted); }
 
-  details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
-  details[open] summary { margin-bottom: 12px; }
   .row { display: grid; grid-template-columns: 74px 1fr 84px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .9rem; }
   .row .name { white-space: nowrap; }
   .row.self .name { color: var(--muted); }
@@ -223,9 +229,10 @@
   @media (prefers-reduced-motion: reduce) { #hand .vc-new { animation: none; } }
   #nextCards { margin: 0 0 14px; text-align: center; color: var(--muted); font-family: var(--serif); }
   #nextCards[hidden] { display: none; }
-  /* Estados: lista (a pleno) · dim (en color pero apagada: no alcanza el HP o no hay nadie) ·
+  /* Estados: lista (a pleno) · dim (apagada y con una banda que dice el motivo: no alcanza el HP, no hay nadie…) ·
      charging (blanco y negro, el color sube) · active (el color baja mientras dura el efecto) */
-  .vc.dim { filter: brightness(.55); }
+  .vc.dim > :not(.vc-why) { filter: saturate(.45) brightness(.5); }
+  .vc .vc-why { display: none; }
   .vc .vc-gray { filter: grayscale(1) brightness(.5); }
   .vc .vc-color { clip-path: inset(calc(100% - var(--p, 100%)) 0 0 0); }
   .vc .vc-line {
@@ -249,12 +256,17 @@
   .vc .vc-plate { bottom: 0; left: 0; width: 100%; height: 17.55%; }
   .vc span { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; line-height: 1; white-space: nowrap; }
   .vc .vc-name, .vc .vc-fx { text-transform: uppercase; } /* --fit lo achica si no entra (fitText) */
-  .vc .vc-name { top: 59.6%; color: #2b1208; font-size: calc(8.8cqw * var(--fit, 1)); }
-  .vc .vc-cost { top: 71.3%; font-size: 10.2cqw; display: flex; align-items: center; justify-content: center; gap: .28em; }
+  .vc .vc-name { top: calc(var(--name) * .821); color: #2b1208; font-size: calc(8.8cqw * var(--fit, 1)); }
+  .vc .vc-cost { top: calc(var(--cost) * .821); font-size: 10.2cqw; display: flex; align-items: center; justify-content: center; gap: .28em; }
   .vc .vc-cost img { position: static; height: .98em; width: auto; }
+  .vc .vc-name { left: var(--name-x); right: calc(-1 * var(--name-x)); transform: translateY(calc(-50% + .01em)); } /* los navegadores redondean la letra hacia arriba */
+  .vc .vc-cost { left: var(--cost-x); right: calc(-1 * var(--cost-x)); transform: translateY(calc(-50% + .02em)); }
   .vc .vc-fx { top: 91.2%; font-size: calc(8.8cqw * var(--fit, 1)); }
-  .vc-tall .vc-name { top: 62.7%; }
-  .vc-tall .vc-cost { top: 73.3%; }
+  #hand .vc.dim .vc-why:not(:empty) {
+    display: block; top: 33%; left: 4.5%; right: 4.5%; padding: .5em 0; text-transform: uppercase;
+    font-size: calc(10cqw * var(--fit, 1)); color: #fff1d6; text-shadow: 0 1px 2px #000;
+    background: linear-gradient(90deg, rgba(60,6,12,.94), rgba(120,12,22,.96) 50%, rgba(60,6,12,.94)); border: solid #d0202d; border-width: 1px 0;
+  }
   #sheet, #pactSheet {
     position: fixed; inset: 0; z-index: 15; background: rgba(5,4,4,.95);
     display: flex; flex-direction: column; align-items: center;
@@ -262,7 +274,7 @@
   }
   #sheet[hidden], #pactSheet[hidden], #ask[hidden] { display: none; }
   /* Con algo abierto encima, el fondo no se mueve (ver también "Trabar el fondo" en el script) */
-  html:has(#sheet:not([hidden]), #pactSheet:not([hidden]), #ask:not([hidden]), #pocket:not([hidden]), #resume:not([hidden]), #rotate:not([hidden])) { overflow: hidden; }
+  html:has(#win:not([hidden]), #sheet:not([hidden]), #pactSheet:not([hidden]), #ask:not([hidden]), #pocket:not([hidden]), #resume:not([hidden]), #rotate:not([hidden])) { overflow: hidden; }
   #sheet, #pactSheet, #ask, #resume { overflow-y: auto; overscroll-behavior: contain; }
   #ask {
     position: fixed; inset: 0; z-index: 35; background: rgba(5,4,4,.9);
@@ -312,27 +324,38 @@
   #pactNo { margin-bottom: 10px; }
   #pactYes[hidden], #pactNo[hidden] { display: none; }
   /* Abierta va sin la etiqueta de abajo: lo mismo está escrito en el texto, y el tiempo, en el botón */
-  #sheetCard { width: min(290px, 76vw, 44vh); margin: auto; }
+  #sheetCard { width: min(290px, 76vw, 44vh); margin: auto auto 0; }
   #sheetCard .vc { aspect-ratio: 352 / 392; }
   #sheetCard .vc-plate, #sheetCard .vc-fx { display: none; }
   #sheetCard .vc-art { height: 100%; }
   #sheetCard .vc-line { bottom: calc(100% * var(--f, 1)); }
-  #sheetCard .vc-name { top: 72.6%; }
-  #sheetCard .vc-cost { top: 86.8%; }
-  #sheetCard.vc-tall .vc-name { top: 76.4%; }
-  #sheetCard.vc-tall .vc-cost { top: 89.3%; }
-  #sheetText { margin: 12px 0 16px; }
+  #sheetCard .vc-name { top: var(--name); }
+  #sheetCard .vc-cost { top: var(--cost); }
+  /* La explicación, pegada a la carta. El alto mínimo hace que la carta no cambie de lugar según el largo del texto */
+  #sheetText { margin: 18px 0 auto; padding-bottom: 16px; min-height: 7.2em; }
   #sheetText b { display: block; margin-bottom: 4px; font-family: var(--serif); font-size: 1.1rem; color: #ffe9c9; }
   #sheetText, #askText, #toast { text-wrap: balance; } /* renglones parejos */
   #closeCard { margin-bottom: 10px; }
-  #shields { color: #f4e3a1; font-size: .9rem; margin-top: 6px; }
+  #shields { white-space: pre-line; line-height: 1.6; color: #f4e3a1; font-size: .9rem; margin-top: 6px; }
 
   #toast {
     position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: rgba(8,6,6,.97); border: 1px solid #a3202b; color: var(--text); padding: 12px 18px; border-radius: 12px; font-family: var(--serif);
     max-width: 90vw; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 20;
   }
-  #toast img { height: 1.15em; width: auto; vertical-align: -.2em; }
+  img.em, #bite small img.em { width: auto; height: 1.25em; margin: 0; vertical-align: -.27em; filter: none; }
+  #faces { display: flex; gap: 10px; margin: 0 0 18px; }
+  #faces button { flex: 1; padding: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: rgba(0,0,0,.45); }
+  #faces img { display: block; height: 52px; width: auto; margin: 0 auto; opacity: .45; filter: grayscale(.8); }
+  #faces [aria-checked="true"] { border-color: #b98a3e; background: linear-gradient(rgba(150,30,40,.4), rgba(0,0,0,.45)); }
+  #faces [aria-checked="true"] img { opacity: 1; filter: none; }
+  #nameTip { color: #ff8a8a; font-size: .9em; }
+  ol.people img.face { height: 1.7em; margin: -.35em .5em -.35em 0; vertical-align: -.14em; }
+  ol.people img.face.out { filter: grayscale(1) brightness(.6); }
+  ol.people li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .4em 0; margin: -.4em 0; }
+  ol.people li > span:last-child { flex: none; }
+  ol.people li.mine { border-color: #b98a3e; background: linear-gradient(90deg, rgba(150,30,40,.35), rgba(0,0,0,.45) 75%); } /* tu fila */
+  ol.people li small { color: var(--muted); font-size: .85em; }
   #toast.show { opacity: 1; }
   body.playing #toast { bottom: calc(134px + env(safe-area-inset-bottom)); width: max-content; } /* arriba del botón de succionar */
   /* Golpe: destello rojo desde los bordes, por encima de todo */
@@ -365,6 +388,36 @@
   #rotate p { margin: 0; font: 600 1.6rem/1.25 var(--serif); }
   #rotate small { font-size: .95rem; line-height: 1.45; max-width: 340px; color: var(--muted); text-wrap: balance; }
   #rotate button { width: auto; padding: 12px 22px; }
+  /* Fin de la partida */
+  #win {
+    position: fixed; inset: 0; z-index: 25; overflow-y: auto; overscroll-behavior: contain; text-align: center;
+    display: flex; flex-direction: column; align-items: center; padding: calc(24px + env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    background: url(img/bg-bottom.webp) center bottom / min(100%, 620px) auto no-repeat, radial-gradient(circle at 50% 36%, #4a0a10, #0b0606 62%), var(--bg);
+  }
+  #win[hidden] { display: none; }
+  #winMain, #winHl { flex: 1 0 auto; width: 100%; max-width: 420px; display: flex; flex-direction: column; }
+  #winHl ul { margin-bottom: auto; padding-bottom: 20px; }
+  #winTop { margin: auto 0; padding: 12px 0 24px; animation: rise .9s ease-out; }
+  #winTop img { width: 112px; height: auto; filter: drop-shadow(0 0 16px rgba(226,150,60,.45)); }
+  #winTop img.none { width: 74px; filter: none; }
+  #winTitle { margin: 14px 0 8px; font: 700 2.5rem/1.15 var(--serif); color: #fff1d6; overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 0 18px #d0202d, 0 2px 4px #000; }
+  #winText { margin: 0; font-size: 1.1rem; color: #e6ddd2; text-wrap: balance; }
+  #podium, #hlList { list-style: none; margin: 26px 0 0; padding: 0; text-align: left; }
+  #podium li, #hlList li { border: 1px solid #5a2a2a; border-radius: 12px; background: rgba(9,9,9,.66); margin-bottom: 8px; padding: 10px 14px; }
+  #podium li { display: flex; align-items: center; gap: 12px; }
+  #podium i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 1.1rem/1 var(--serif); color: #140808; background: #8d8580; }
+  #podium .p1 i { background: #e2b64e; } #podium .p2 i { background: #c9ccd2; } #podium .p3 i { background: #b9763f; }
+  #podium b { flex: 1; min-width: 0; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #podium small { flex: none; color: var(--muted); font-size: .9rem; }
+  #hlList li.mine, #podium li.mine { border-color: var(--blood); }
+  #hlList small { display: block; color: #d9a59f; font-size: .9rem; }
+  #hlList b { display: block; font-size: 1.15rem; line-height: 1.25; overflow-wrap: anywhere; }
+  #hlList span { color: #e6ddd2; overflow-wrap: anywhere; }
+  #win [hidden], #results[hidden] { display: none; }
+  #hlTitle { margin: 4px 0 0; font: 700 1.9rem/1.2 var(--serif); color: #fff1d6; text-shadow: 0 0 18px #d0202d, 0 2px 4px #000; }
+  #winMore { margin-bottom: 10px; }
+  @media (prefers-reduced-motion: reduce) { #winTop { animation: none; } }
+
   #resume {
     position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.85);
     display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -386,26 +439,27 @@
   <!-- ===== Configuración ===== -->
   <section id="setup">
     <div class="card main">
-      <label>Tu nombre
+      <label>Tu nombre <small id="nameTip" role="status"></small>
         <input type="text" id="name" maxlength="16" placeholder="Drácula" autocomplete="nickname">
       </label>
-      <label>Sala (todos los jugadores la misma)
-        <input type="text" id="room" maxlength="24" autocapitalize="words" autocomplete="off">
-      </label>
+      <div id="faces" role="radiogroup" aria-label="Elegí tu vampiro">
+        <button type="button" role="radio" data-v="1" aria-label="Vampira"><img src="img/emoji/vampire-1.webp" alt=""></button>
+        <button type="button" role="radio" data-v="2" aria-label="Vampiro"><img src="img/emoji/vampire-2.webp" alt=""></button>
+        <button type="button" role="radio" data-v="3" aria-label="Sin género"><img src="img/emoji/vampire-3.webp" alt=""></button>
+      </div>
       <button id="start">Entrar a la sala</button>
       <p class="hint">
         Subí el volumen del celular al máximo y no uses auriculares.
-        Si volvés a entrar a la misma sala, seguís con tu HP.
+        Si salís y volvés a entrar, seguís con tu HP.
       </p>
     </div>
     <div class="card" id="install" hidden>
       <h2>Instalar en el celular</h2>
-      <button id="installBtn" class="secondary" hidden>📲 Agregar a la pantalla de inicio</button>
+      <button id="installBtn" class="secondary" hidden><img class="em" src="img/emoji/install.webp" alt=""> Agregar a la pantalla de inicio</button>
       <p class="hint" id="installIos" hidden>
         En iPhone: tocá <b>Compartir</b> (el cuadrado con la flecha) y después <b>Agregar a inicio</b>.
       </p>
     </div>
-    <button id="wipe" class="secondary">Reiniciar todo</button>
   </section>
 
   <!-- ===== Juego ===== -->
@@ -418,7 +472,7 @@
         <div id="active"></div>
       </div>
       <div class="hp" id="hpBox"><i></i><b></b></div>
-      <div id="dead" hidden>☠️ Moriste</div>
+      <div id="dead" hidden><img class="em" src="img/emoji/grave.webp" alt=""> Moriste</div>
       <span id="net" class="off">Conectando…</span>
       <div id="shields" hidden></div>
     </div>
@@ -431,46 +485,66 @@
 
     <div class="card">
       <h2>Jugadores en la sala</h2>
-      <ol class="list" id="players"></ol>
+      <ol class="list people" id="players"></ol>
     </div>
 
     <button id="pact"><div class="pb title" id="pactBanner"><img src="img/pact-seal.webp" alt="" width="1000" height="334"><span><b>Pacto de sangre</b><small></small></span></div></button>
 
     <div class="btns">
-      <button id="pocketBtn" class="secondary">🌑 Modo bolsillo</button>
+      <button id="results" class="secondary" style="grid-column:1/-1" hidden>Ver quién ganó</button>
+      <button id="pocketBtn" class="secondary"><img class="em" src="img/emoji/newmoon.webp" alt=""> Modo bolsillo</button>
       <button id="leave" class="secondary">Salir</button>
-      <button id="newGame" class="secondary" style="grid-column:1/-1">Partida nueva</button>
     </div>
 
-    <div class="card" id="debugCard" hidden>
-      <details id="debug">
-        <summary>Detalles técnicos</summary>
-        <label class="check"><input type="checkbox" id="emit" checked> Emitir mi tono</label>
-        <label>Volumen del tono
-          <input type="range" id="vol" min="0" max="1" step="0.05" value="1">
-        </label>
-        <label>Banda de frecuencia (tiene que ser la misma en todos; vuelve a la recomendada al recargar)
-          <select id="band">
-            <option value="18000">18 – 20 kHz · recomendada</option>
-            <option value="17000">17 – 19 kHz · puede oírse un pitido</option>
-            <option value="19000">19 – 21 kHz · menos compatible</option>
-          </select>
-        </label>
-        <div id="channels"></div>
+  </section>
+
+  <!-- ===== Técnico: pantalla oculta, se abre tocando la versión ===== -->
+  <section id="tech" hidden>
+    <h2 id="techTitle"></h2>
+    <div class="tabs" role="tablist">
+      <button class="secondary" role="tab" id="tabRoom" aria-controls="paneRoom">Sala</button>
+      <button class="secondary" role="tab" id="tabDetails" aria-controls="paneDetails">Detalles</button>
+      <button class="secondary" role="tab" id="tabTones" aria-controls="paneTones">Tonos</button>
+    </div>
+    <div class="card" id="paneRoom" role="tabpanel" aria-labelledby="tabRoom">
+      <p style="margin:0 0 12px">Todos los que tocan «Entrar a la sala» caen en la misma: <b id="roomLabel"></b>.</p>
+      <p id="roomWho" class="hint" role="status"></p>
+      <ol id="roomList" class="list people" hidden></ol>
+      <button id="roomNew">Crear sala nueva</button>
+      <p class="hint">Hacelo antes de cada fiesta: la deja vacía y todos arrancan de cero, también los que jugaron otra vez y los que ya estén adentro.</p>
+    </div>
+    <div class="card" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails">
+      <label>Volumen del tono
+        <input type="range" id="vol" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label>Banda de frecuencia (tiene que ser la misma en todos)
+        <select id="band">
+          <option value="18000">18 – 20 kHz · recomendada</option>
+          <option value="17000">17 – 19 kHz · puede oírse un pitido</option>
+          <option value="19000">19 – 21 kHz · menos compatible</option>
+        </select>
+      </label>
+      <p class="hint">Estos dos también valen para jugar, hasta que recargues la página.</p>
+      <label class="check" style="margin-top:16px"><input type="checkbox" id="emit" checked> Emitir mi tono en la prueba</label>
+      <button id="micTest" class="secondary">Probar el micrófono</button>
+      <div id="micOut" hidden>
         <span id="selfcheck"></span>
+        <div id="channels" style="margin-top:12px"></div>
         <canvas id="spec"></canvas>
         <span id="info"></span>
-        <button id="reset" class="secondary" style="margin-top:12px">Reiniciar mi HP a 100</button>
-      </details>
+      </div>
+      <button id="reset" class="secondary" style="margin-top:12px">Reiniciar mi HP a 100</button>
     </div>
+    <div id="paneTones" role="tabpanel" aria-labelledby="tabTones" hidden></div>
+    <button id="techBack" class="secondary" style="margin-top:14px">Volver</button>
   </section>
-  <p class="version" id="version"></p>
+  <p class="version" id="version" role="button" tabindex="0"></p>
 </main>
 
 <div id="hud" aria-hidden="true"><div><div class="hp"><i></i><b></b></div></div></div>
 
 <div id="biteBar" hidden>
-  <button id="bite" disabled><img src="img/drop-white.webp" alt="">Succionar<small id="biteSub">Nadie cerca</small></button>
+  <button id="bite" disabled><img src="img/drop-white.webp" alt=""><span>Succionar</span><img src="img/drop-white.webp" alt=""><small id="biteSub">Nadie cerca</small></button>
 </div>
 
 <div id="sheet" hidden role="dialog" aria-modal="true">
@@ -492,6 +566,24 @@
     <p id="askText"></p>
     <button id="askNo" class="secondary">Cancelar</button>
     <button id="askYes"></button>
+  </div>
+</div>
+
+<div id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div id="winMain">
+    <div id="winTop">
+      <img id="winIcon" src="img/crown.webp" alt="">
+      <p id="winTitle"></p>
+      <p id="winText"></p>
+      <ol id="podium"></ol>
+    </div>
+    <button id="winMore">Highlights</button>
+    <button id="winClose" class="secondary">Volver</button>
+  </div>
+  <div id="winHl" hidden>
+    <p id="hlTitle">Highlights</p>
+    <ul id="hlList"></ul>
+    <button id="hlBack" class="secondary">Volver</button>
   </div>
 </div>
 
@@ -522,8 +614,8 @@
   // =====================================================================
   const CONFIG = {
     NAME: 'Bite Me!',
-    VERSION: 'v0.29',            // subirla en cada publicación
-    ROOM: 'Cripta',              // sala que viene escrita al abrir
+    VERSION: 'v0.30',            // subirla en cada publicación
+    ROOM: 'Cripta',              // la única sala: todos entran acá (para probar aparte: ?sala=otra en la dirección)
 
     // Juego
     HP_START: 100,
@@ -541,20 +633,20 @@
     //          'fang' potencia la próxima mordida y atraviesa el ajo. 'cure' es al instante: saca el veneno
     // cd = recarga propia de cada carta; en las que duran, empieza cuando termina el efecto
     // stage = etapa en la que aparece (ver STAGES_MS). Se muestran en este orden
-    // tall = dibujo con los carteles un poco más abajo
+      // at = centro del cartel del nombre y del costo en cada dibujo (% de su alto) y cuánto se corren del medio a lo ancho (%)
     CARDS: [
-      { id: 'stake',    stage: 0, name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000 },
-      { id: 'water',    stage: 0, name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000 },
-      { id: 'garlic',   stage: 0, name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000 },
-      { id: 'cross',    stage: 0, name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000 },
-      { id: 'poison',   stage: 0, name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000 },
-      { id: 'antidote', stage: 0, name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, tall: true },
-      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 5,  self: 'fang', ms: 60000, cd: 60000, tall: true },
-      { id: 'bat',      stage: 1, name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, tall: true },
-      { id: 'chalice',  stage: 1, name: 'Cáliz',         cost: 10, give: 10, cd: 45000, tall: true },
-      { id: 'bullet',   stage: 2, name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000 },
-      { id: 'mirror',   stage: 2, name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, tall: true },
-      { id: 'curse',    stage: 2, name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, tall: true }
+      { id: 'stake',    stage: 0, name: 'Estaca',        cost: 15, dmg: 25, near: true, cd: 45000, at: [72.7, 87.3, -0.3, 0] },
+      { id: 'water',    stage: 0, name: 'Agua bendita',  cost: 15, dmg: 10, splash: 3, cd: 60000, at: [72.5, 86.9, 0.3, 0.4] },
+      { id: 'garlic',   stage: 0, name: 'Ajo',           cost: 10, self: 'bite', ms: 60000, cd: 60000, at: [72.7, 87.3, 0, 0.1] },
+      { id: 'cross',    stage: 0, name: 'Crucifijo',     cost: 10, self: 'card', ms: 60000, cd: 60000, at: [72.5, 86.9, 0.1, 0.4] },
+      { id: 'poison',   stage: 0, name: 'Veneno',        cost: 15, self: 'venom', ms: 120000, cd: 60000, at: [72.7, 87.3, -0.1, 0.1] },
+      { id: 'antidote', stage: 0, name: 'Antídoto',      cost: 5,  self: 'cure', cd: 45000, at: [76.9, 90, 0, 0.3] },
+      { id: 'fang',     stage: 1, name: 'Colmillo',      cost: 5,  self: 'fang', ms: 60000, cd: 60000, at: [76.9, 90, -0.4, 0] },
+      { id: 'bat',      stage: 1, name: 'Murciélago',    cost: 10, self: 'bat', ms: 45000, cd: 75000, at: [75.6, 89.3, -0.3, 0] },
+      { id: 'chalice',  stage: 1, name: 'Cáliz',         cost: 10, give: 10, cd: 45000, at: [75.6, 89.3, -0.1, 0.3] },
+      { id: 'bullet',   stage: 2, name: 'Bala de plata', cost: 20, dmg: 25, pierce: true, cd: 90000, at: [72.5, 86.9, 0, 0.1] },
+      { id: 'mirror',   stage: 2, name: 'Espejo',        cost: 15, self: 'mirror', ms: 60000, cd: 60000, at: [75.6, 89.3, -0.1, 0.1] },
+      { id: 'curse',    stage: 2, name: 'Maldición',     cost: 10, curse: 30000, cd: 60000, at: [76.9, 90, 0, 0.1] }
     ],
     STAGES_MS: [0, 30000, 60000], // cuándo aparece cada etapa, desde que el jugador arranca la partida
     FANG: { mult: 2, max: 30 },  // colmillo: multiplica la mordida (se suma a la luna), con este tope de HP
@@ -576,7 +668,7 @@
       // everyMin = cada cuánto · atMin = en qué minuto de ese ciclo · durMin = cuánto dura. Banner: img/<id>.webp
       // biteMult = multiplica la mordida · cardSpeed = velocidad de recarga de las cartas · noGarlic = el ajo no protege
       { id: 'moon',  icon: '🌕', name: 'Luna llena',     desc: 'mordidas ×2 y cartas rápidas', everyMin: 60, atMin: 0,  durMin: 5, biteMult: 2, cardSpeed: 2 },
-      { id: 'blood', icon: '🩸', name: 'Luna de sangre', desc: 'mordidas ×3 imparables', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3, noGarlic: true }
+      { id: 'blood', icon: '🔴', name: 'Luna de sangre', desc: 'mordidas ×3 imparables', everyMin: 60, atMin: 30, durMin: 3, biteMult: 3, noGarlic: true }
     ],
     EVENT_WARN_MS: 60000,        // aviso 1 min antes de que empiece
     SKY_MOON: 0.55,              // brillo de la luna del cielo cuando no pasa nada (1 = al máximo)
@@ -584,7 +676,7 @@
     // Proximidad por ultrasonido
     CHANNELS: 8,
     STEP_HZ: 300,                // Hz entre canales
-    TONE_VOLUME: 1,              // volumen inicial del tono (0 a 1); se puede bajar en Detalles técnicos
+    TONE_VOLUME: 1,              // volumen inicial del tono (0 a 1); se puede bajar en la pantalla oculta
     NEAR_DB: 30, MID_DB: 20,     // desde cuántos dB es "muy cerca" y "cerca"
     ON_DB: 12, OFF_DB: 8,        // umbrales de detección (con histéresis)
     ANALYZE_MS: 100,             // análisis 10 veces por segundo (batería)
@@ -597,6 +689,11 @@
       SWAP_DB: 4,                // cuánto más cerca tiene que estar otro para pasar adelante
       LINGER_MS: 2500            // cuánto queda en la lista, atenuado, el que se dejó de oír
     },
+
+    // Fin de la partida
+    WIN_SYNC_MS: 5000,           // al conectarse, cuánto espera la lista de la sala antes de decidir
+    WIN_SETTLE_MS: 3000,         // cuánto tiene que seguir siendo el único vivo para ganar
+    WIN_NONE_MS: 8000,           // todos muertos y sin aviso de ganador: nadie sobrevivió
 
     // Red
     SCAN_MS: 1000,               // al entrar, cuánto espera la lista de la sala para elegir canal
@@ -618,11 +715,15 @@
   try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (_) {}
   if (!saved.id) saved.id = Math.random().toString(36).slice(2, 10);
   $('name').value = saved.name || '';
-  $('room').value = saved.roomName || CONFIG.ROOM;
+  if (![1, 2, 3].includes(saved.face)) saved.face = 3; // 1 vampira, 2 vampiro, 3 sin género (la que viene puesta)
   const save = () => localStorage.setItem(STORE, JSON.stringify(saved));
   save();
 
-  let myCh = 1, base = 18000, room = '', roomName = '', myName = ''; // room: la sala en la red; roomName: como se muestra
+  let myCh = 1, base = 18000, myName = '';
+  // Nadie elige sala. Para la red no cuentan mayúsculas, espacios ni acentos: room es el nombre en la red; roomName, como se muestra
+  const roomId = t => t.normalize('NFD').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+  const askedRoom = (new URLSearchParams(location.search).get('sala') || '').trim().slice(0, 24);
+  const roomName = roomId(askedRoom) ? askedRoom : CONFIG.ROOM, room = roomId(roomName);
   let playing = false;
   const freqOf = ch => base + (ch - 1) * STEP;
 
@@ -631,19 +732,54 @@
 
   let toastTimer;
   function toast(msg) {
-    // La gota del aviso es la nuestra, no el emoji de cada celular
-    $('toast').replaceChildren(...msg.split('🩸').flatMap((t, i) => i ? [Object.assign(new Image(), { src: 'img/drop.webp', alt: '🩸' }), t] : [t]));
+    $('toast').innerHTML = withIcons(esc(msg));
     $('toast').classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $('toast').classList.remove('show'), Math.max(3000, msg.length * 70)); // los largos, más tiempo
   }
+  // Los emojis van como imagen, para que se vean igual en todos los celulares (img/emoji/; la gota es la nuestra).
+  // En el código se escriben normales: withIcons los cambia al mostrarlos. 🔴 es la luna de sangre. Uno nuevo hay que sumarlo acá
+  const ICONS = {
+    '🩸': '../drop', '🧛': ['vampire-1', 'vampire-2', 'vampire-3'], '🧄': 'garlic', '✝': 'cross', '🧪': 'vial', '☠': 'skull', '🪞': 'mirror',
+    '🦇': 'bat', '🦷': 'tooth', '🍷': 'wine', '📕': 'book', '🌿': 'herb', '💥': 'boom', '🗡': 'dagger', '🃏': 'joker', '🪦': 'grave', '⚰': 'coffin',
+    '🌕': 'moon', '🔴': 'moon-blood', '🌑': 'newmoon', '📜': 'scroll', '📲': 'install', '✅': 'ok', '⚠': 'warn', '❌': 'no'
+  };
+  const ICON_RE = new RegExp(`(${Object.keys(ICONS).join('|')})\uFE0F?`, 'gu');
+  const iconSrc = f => `img/emoji/${f}.webp`;
+  // html: ya escapado
+  const withIcons = html => html.replace(ICON_RE, (_, e) => `<img class="em" src="${iconSrc(e === '🧛' ? ICONS[e][saved.face - 1] : ICONS[e])}" alt="${e}">`);
+  function setRich(el, text) { if (el.richText !== text) { el.richText = text; el.innerHTML = withIcons(esc(text)); } }
+  addEventListener('load', () => { for (const f of Object.values(ICONS).flat()) new Image().src = iconSrc(f); }); // ya bajados cuando haga falta un aviso
+
   const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- Lo que hizo cada uno en la partida (para los highlights) ----------
+  // Viaja con la presencia, así todos tienen lo de todos aunque alguien se vaya. Claves cortas a propósito.
+  const STATS = ['bi', 'dr', 'bt', 'ga', 'ca', 'sp', 'gi', 'mi', 'po', 'be', 'da', 'co', 'ne', 'al', 'mx', 'fn'];
+  const stats = () => saved.st || (saved.st = {});
+  const count = (k, n = 1) => { const o = stats(); o[k] = (o[k] || 0) + n; };
+  const top = (k, v) => { const o = stats(); if (v > (o[k] || 0)) o[k] = v; };
+  // Víctima preferida
+  function noteBite(id, name) {
+    const all = saved.vict || (saved.vict = {}), n = all[id] = (Number.isInteger(all[id]) ? all[id] : 0) + 1;
+    if (n >= (stats().fn || 0)) Object.assign(stats(), { fn: n, fv: name });
+  }
+  function cleanStats(o) {
+    const out = {};
+    if (!o || typeof o !== 'object') return out;
+    for (const k of STATS) if (Number.isFinite(o[k]) && o[k] > 0) out[k] = Math.min(99999, Math.round(o[k]));
+    out.fv = cleanName(o.fv);
+    return out;
+  }
 
   // ---------- HP ----------
   function hp() { return saved.hp; }
   function setHp(v) {
+    const was = saved.hp;
     saved.hp = Math.max(0, Math.round(v));
+    if (saved.hp > 0) saved.diedAt = 0; else if (was > 0) saved.diedAt = Date.now();
+    top('mx', saved.hp);
     save();
     renderHp();
     applyGain();
@@ -672,10 +808,13 @@
     const away = now - (saved.ts || now);
     saved.ts = now;
     save();
-    if (away < 3000 || !(saved.hp > 0)) return;
+    if (away < 3000 || !(saved.hp > 0) || saved.over) return;
     const loss = Math.floor(away / COFFIN_MS_PER_HP);
+    count('co', Math.min(away, saved.hp * COFFIN_MS_PER_HP) / 1000);
     if (loss > 0) {
+      const end = now - away + saved.hp * COFFIN_MS_PER_HP;
       setHp(saved.hp - loss);
+      if (!saved.hp) { saved.diedAt = end; save(); publishPresence(); }
       toast(`⚰️ Estuviste ${Math.round(away / 1000)} s en el ataúd: −${loss} HP`);
       vibrate(300);
     }
@@ -747,7 +886,7 @@
     p.left -= n; p.next += n * v.everyMs;
     if (p.left <= 0 || dmg === saved.hp) saved.venomed = null;
     setHp(saved.hp - dmg);
-    toast(`🧪 Veneno: −${dmg} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+    toast(`☠️ Veneno: −${dmg} HP` + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
     vibrate(120);
   }
 
@@ -756,13 +895,13 @@
   setInterval(() => {
     if (!playing || document.visibilityState !== 'visible') { lastTick = 0; return; }
     const now = Date.now();
-    if (lastTick && saved.hp > 0) {
+    if (lastTick && saved.hp > 0 && !saved.over) { // el que ganó ya no pasa hambre
       hungerAcc += now - lastTick;
       const loss = Math.floor(hungerAcc / CONFIG.HUNGER_MS_PER_HP);
       if (loss > 0) {
         hungerAcc -= loss * CONFIG.HUNGER_MS_PER_HP;
         setHp(saved.hp - loss);
-        if (saved.hp === 0) toast('☠️ Moriste de hambre');
+        if (saved.hp === 0) toast('🪦 Moriste de hambre');
       }
     }
     applyVenom(now);
@@ -772,6 +911,10 @@
       if (!batWas) toast('🦇 Volviste a ser visible');
     }
     if (lastTick) speedUpCards(now - lastTick);
+    if (lastTick && saved.hp > 0 && !saved.over && client && client.connected) {
+      const by = nearby();
+      if (!by.length) count('al'); else if (by.some(ch => level[ch] === 2)) count('ne');
+    }
     lastTick = now;
     saved.ts = now;
     save();
@@ -779,6 +922,7 @@
     growHand();
     pactTick(now);
     dropGone(now);
+    winTick(now);
   }, 1000);
 
   // ---------- Audio ----------
@@ -799,12 +943,12 @@
     rows[ch] = r;
   }
 
+  let testing = false; // prueba de micrófono de la pantalla oculta (sin estar jugando)
   function applyGain() {
     if (!gain || !ctx) return;
-    const on = playing && $('emit').checked && saved.hp > 0 && !shieldLeft('bat');
+    const on = playing ? saved.hp > 0 && !shieldLeft('bat') : testing && $('emit').checked;
     gain.gain.setTargetAtTime(on ? +$('vol').value : 0, ctx.currentTime, 0.05);
   }
-  $('emit').addEventListener('change', applyGain);
   $('vol').value = String(CONFIG.TONE_VOLUME);
   $('vol').addEventListener('input', applyGain);
 
@@ -897,7 +1041,7 @@
         if (!payload.length) { delete taken[ch]; return; }
         try {
           const d = JSON.parse(payload.toString()), id = cleanText(d.id, 16);
-          if (id) taken[ch] = { id, off: !!d.off };
+          if (id) taken[ch] = { id, off: !!d.off, name: cleanName(d.name), v: cleanFace(d.v), hp: Number.isFinite(d.hp) ? d.hp : 0 };
         } catch (_) {}
       });
       c.on('connect', () => c.subscribe(topic('p/+'), err => err ? done(null) : setTimeout(() => done(taken), CONFIG.SCAN_MS)));
@@ -925,7 +1069,7 @@
       connectNet();
     }, 800);
   }
-  const FULL = `La sala está llena: entran hasta ${N} jugadores. Probá con otro nombre de sala.`;
+  const FULL = `La sala está llena: entran hasta ${N} jugadores. Esperá a que alguien salga.`;
 
   function connectNet() {
     const c = client = mqtt.connect(BROKER, {
@@ -933,19 +1077,14 @@
       keepalive: 10,
       reconnectPeriod: 2000,
       clean: true,
-      will: { topic: topic('p/' + myCh), payload: JSON.stringify({ id: saved.id, name: myName, off: true }), retain: true, qos: 0 }
+      will: { topic: topic('p/' + myCh), payload: JSON.stringify({ id: saved.id, name: myName, v: saved.face, off: true }), retain: true, qos: 0 }
     });
     c.on('connect', () => {
       if (c !== client) return;
       setNet(true);
+      netAt = Date.now();
       if (fresh === 1) fresh = Date.now();
-      // Espera a conocer a los de la sala, para poder quitar a los que ya no están
-      if (wipePending) setTimeout(() => {
-        if (!wipePending || !playing || !client || !client.connected) return;
-        wipePending = false;
-        startNewGame();
-      }, 1500);
-      client.subscribe([topic('game/0'), topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh), topic('pact/' + myCh)]);
+      client.subscribe([topic('game/0'), topic('win/0'), topic('p/+'), topic('bite/' + myCh), topic('drain/' + myCh), topic('card/' + myCh), topic('hit/' + myCh), topic('pact/' + myCh)]);
       publishPresence();
     });
     const lost = txt => () => { if (c === client) setNet(false, txt); };
@@ -974,11 +1113,15 @@
   function publishPresence() {
     if (!client || !client.connected || !playing) return;
     client.publish(topic('p/' + myCh),
-      JSON.stringify({ id: saved.id, name: myName, hp: saved.hp, t: Date.now() }), { retain: true });
+      JSON.stringify({ id: saved.id, name: myName, v: saved.face, hp: saved.hp, t: Date.now(), at: saved.diedAt || 0, s: saved.st }), { retain: true });
   }
   setInterval(() => { if (document.visibilityState === 'visible') publishPresence(); }, PRESENCE_MS);
 
   // El broker es público: nada de lo que llega se usa sin revisar.
+  // Nombres: solo letras (con tildes y ñ), números y espacios; vale para el que se escribe y para los que llegan
+  const nameChars = v => v.normalize('NFC').replace(/[^\p{Script=Latin}0-9 ]/gu, '').replace(/ {2,}/g, ' ').replace(/^ /, '');
+  const cleanName = v => typeof v === 'string' ? nameChars(v.slice(0, 64)).slice(0, 16).trim() : '';
+  const cleanFace = v => [1, 2, 3].includes(v) ? v : 3;
   const cleanText = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '';
   const isChannel = v => Number.isInteger(v) && v >= 1 && v <= N;
   const cardById = id => CONFIG.CARDS.find(c => c.id === id);
@@ -1026,8 +1169,29 @@
   // La sala guarda (retenido) el código de la última partida. El que llega o vuelve con un código viejo arranca de cero.
   let fresh = 0;       // recién entrado con HP nuevo: adopta la partida en curso sin reiniciarse
   let lastReset = 0;
-  let wipePending = false; // entró con «Reiniciar todo»: falta avisarle a la sala
-  const startNewGame = () => client.publish(topic('game/0'), JSON.stringify({ g: Math.random().toString(36).slice(2, 12), id: saved.id, by: myName }), { retain: true }); // yo también me reinicio al recibirlo
+  function announceGame(c) {
+    c.publish(topic('win/0'), '', { retain: true });
+    c.publish(topic('game/0'), JSON.stringify({ g: Math.random().toString(36).slice(2, 12) }), { retain: true, qos: 1 });
+  }
+  // Desde la pantalla oculta, sin entrar a jugar: vacía la sala y arranca una partida. El que esté adentro se vuelve a anotar solo
+  function createRoom() {
+    return new Promise(resolve => {
+      if (!window.mqtt) { resolve(false); return; }
+      const c = mqtt.connect(BROKER, { clientId: 'vf_c_' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 0, clean: true });
+      const old = new Set();
+      let over = false;
+      const done = ok => { if (over) return; over = true; c.end(!ok); resolve(ok); };
+      setTimeout(() => done(false), CONFIG.SCAN_MAX_MS);
+      c.on('error', () => done(false));
+      c.on('message', (t, payload) => { if (payload.length) old.add(t); });
+      c.on('connect', () => c.subscribe(topic('p/+'), err => err ? done(false) : setTimeout(() => {
+        if (over) return;
+        for (const t of old) c.publish(t, '', { retain: true });
+        announceGame(c);
+        c.publish(topic('win/0'), '', { retain: true, qos: 1 }, e => done(!e)); // confirmado: ya salió todo lo anterior
+      }, CONFIG.SCAN_MS)));
+    });
+  }
   function onGame(d, retained) {
     const g = cleanText(d.g, 16);
     if (!g || g === saved.game) return;
@@ -1041,12 +1205,12 @@
     for (const ch in players) dropPlayer(ch);
     closeSheet();
     closePact();
+    closeWin();
     $('ask').hidden = true;
-    const by = cleanText(d.by, 16);
-    toast('🩸 ¡Partida nueva! ' + (d.id === saved.id ? '' : by ? `La empezó ${by}. ` : '') + `Arrancás con ${HP_START} HP y las primeras cartas`);
+    toast(`🩸 ¡Partida nueva! Arrancás con ${HP_START} HP y las primeras cartas`);
     vibrate([100, 60, 300]);
   }
-  const cleanState = () => ({ shields: {}, cardAt: 0, cards: {}, venomed: null, cursed: 0, pact: null, pactEnd: null });
+  const cleanState = () => ({ shields: {}, cardAt: 0, cards: {}, venomed: null, cursed: 0, pact: null, pactEnd: null, rivals: {}, st: {}, vict: {}, diedAt: 0, over: 0, winSeen: '', result: null });
   function resetMe() {
     Object.assign(saved, cleanState(), { ts: Date.now() });
     dealHand();
@@ -1067,6 +1231,7 @@
     let d;
     if (!payload.length) {
       const [, , k, c] = t.split('/');
+      if (k === 'win') lastWin = null;
       if (k !== 'p' || !isChannel(+c) || !playing) return;
       if (+c === myCh) publishPresence(); // me borraron, pero acá estoy
       else { delete players[c]; renderPlayers(); }
@@ -1077,15 +1242,19 @@
     const kind = parts[2], ch = +parts[3];
     if (!d || typeof d !== 'object' || !playing) return;
     if (kind === 'game') { onGame(d, !!(packet && packet.retain)); return; }
+    if (kind === 'win') { lastWin = { g: cleanText(d.g, 16), id: cleanText(d.id, 16), name: cleanName(d.name), t: Number.isFinite(d.t) ? d.t : 0, list: cleanList(d.list) }; return; }
     if (!isChannel(ch)) return;
 
     if (kind === 'p') {
-      const p = { id: cleanText(d.id, 16), name: cleanText(d.name, 16), off: !!d.off };
+      const p = { id: cleanText(d.id, 16), name: cleanName(d.name), v: cleanFace(d.v), off: !!d.off };
       p.hp = Number.isFinite(d.hp) ? Math.max(0, Math.min(CONFIG.HP_MAX_NET, Math.round(d.hp))) : 0;
+      p.at = Number.isFinite(d.at) ? d.at : 0;
+      p.s = d.s;
       if (!p.id) return;
       const old = players[ch];
       if (p.off) p.offAt = old && old.off && old.id === p.id ? old.offAt : Date.now();
       players[ch] = p;
+      noteRival(p);
       // Si cambió de canal, su lugar viejo no queda como fantasma
       if (!p.off) for (const c in players) if (+c !== ch && players[c].id === p.id) dropPlayer(c);
       else if (p.id === saved.id ? ch !== myCh : Object.keys(players).some(c => +c !== ch && players[c].id === p.id && !players[c].off)) dropPlayer(ch);
@@ -1115,8 +1284,9 @@
         const { dmg, own, note } = splitHurt(biteDmg(mult, fang));
         const venom = shieldLeft('venom') > 0;
         if (dmg > 0) {
+          count('bt');
           setHp(saved.hp - own);
-          toast(`🩸 ¡Te mordieron! −${own} HP` + note + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (garlic ? ' · atravesó tu ajo' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          toast(`🩸 ¡Te mordieron! −${own} HP` + note + (mult > 1 ? ' ' + eventIcon() : '') + (fang ? ' 🦷' : '') + (garlic ? ' · atravesó tu ajo' : '') + (venom ? ' · 🧪 y se envenenó' : '') + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
           hurt();
         }
         reply('drain', d.from, { toId: id, amount: dmg, venom: dmg > 0 && venom });
@@ -1129,6 +1299,7 @@
         if (alive && hostile && shieldLeft('mirror') > 0) {
           endEffect('mirror'); // sirve una sola vez
           if (!card.pierce) {
+            count('mi');
             toast(`🪞 ¡Tu espejo devolvió ${card.name}!`);
             vibrate([60, 40, 60]);
             reply('hit', d.from, { toId: id, card: card.id, amount: 0, mirror: true });
@@ -1161,7 +1332,7 @@
         const { dmg, own, note } = splitHurt(card.dmg);
         if (dmg > 0) {
           setHp(saved.hp - own);
-          toast(`💥 ¡${card.name}! −${own} HP` + note + (broke ? ' · rompió tu espejo' : '') + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+          toast(`💥 ¡${card.name}! −${own} HP` + note + (broke ? ' · rompió tu espejo' : '') + (crossed ? ' · atravesó tu crucifijo' : '') + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
           hurt();
         }
         reply('hit', d.from, { toId: id, card: card.id, amount: dmg });
@@ -1169,9 +1340,10 @@
     } else if (kind === 'drain' || kind === 'hit') {
       const p = takePending(kind, d);
       if (!p) return;
-      const who = cleanText(d.victim, 16) || 'alguien';
+      const who = cleanName(d.victim) || 'alguien';
       const max = kind === 'drain' ? Math.max(CONFIG.FANG.max, BITE * Math.max(1, ...CONFIG.EVENTS.map(e => e.biteMult || 1))) : p.card.dmg || p.card.give || 1;
       const amount = Number.isFinite(d.amount) ? Math.max(0, Math.min(max, Math.round(d.amount))) : 0;
+      if (kind === 'hit' && amount && d.mirror !== true && !p.card.curse) count(p.card.give ? 'gi' : 'da', amount);
       if (kind === 'hit') {
         // Un mismo cartel va sumando a todos los alcanzados
         const c = p.card;
@@ -1181,27 +1353,180 @@
           else {
             const back = Math.min(c.dmg, saved.hp);
             if (back > 0) { setHp(saved.hp - back); hurt(); }
-            p.batch.push(`🪞 ${who} te la devolvió: −${back} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+            p.batch.push(`🪞 ${who} te la devolvió: −${back} HP` + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
           }
         } else if (c.give && amount) p.batch.push(`le diste ${amount} HP a ${who}`);
         else if (c.curse && amount) p.batch.push(`${who} no puede usar cartas por ${mins(c.curse)}`);
         else p.batch.push(d.blocked ? `${who} lo frenó con un crucifijo` : amount ? `${who} −${amount} HP` : `${who} ya no tiene HP`);
-        toast(`${c.give ? '🍷' : c.curse ? '📕' : '💥'} ${c.name}: ${p.batch.join(' · ')}`);
-      } else if (d.blocked) toast(`🧄 ${who} tiene ajo: no lo pudiste morder`);
+        toast(`${c.give ? '🍷' : c.curse ? '📕' : '🗡️'} ${c.name}: ${p.batch.join(' · ')}`);
+      } else if (d.blocked) { count('ga'); toast(`🧄 ${who} tiene ajo: no lo pudiste morder`); }
       else if (!amount) toast(`${who} ya no tiene HP`);
       else {
+        count('bi'); count('dr', amount); noteBite(d.victimId, who);
+        if (d.venom === true) count('po');
         // Si moriste mientras viajaba la respuesta, no revivís
         if (saved.hp > 0) {
           if (d.venom === true) poisonMe();
           setHp(saved.hp + amount);
         }
-        toast(d.venom === true ? `🧪 ¡La sangre de ${who} tenía veneno! +${amount} HP, pero estás envenenado` : `🧛 Le succionaste ${amount} HP a ${who}`);
+        save();
+        toast(d.venom === true ? `☠️ ¡La sangre de ${who} tenía veneno! +${amount} HP, pero estás envenenado` : `🧛 Le succionaste ${amount} HP a ${who}`);
       }
       vibrate(80);
     }
   }
 
   const nameOf = ch => (players[ch] && players[ch].name) || 'Jugador ' + ch;
+  // ---------- Fin de la partida ----------
+  // Gana el último vivo. Cada celular anota a los rivales que vio vivos en esta partida (saved.rivals), así no cuentan los
+  // muertos de antes. El que queda solo lo avisa en win/0 (retenido, para el que tenía la pantalla apagada), y los demás
+  // solo lo muestran si ellos están muertos y no ven a ningún otro vivo.
+  let netAt = 0, aloneAt = 0, noneAt = 0, lastWin = null;
+  function noteRival(p) {
+    if (p.off || p.id === saved.id) return;
+    const all = saved.rivals || (saved.rivals = {});
+    const now = Date.now(), r = all[p.id];
+    if (p.hp > 0 || r) all[p.id] = { n: p.name, hp: p.hp, t: now, at: p.hp > 0 ? 0 : r.at || Math.min(now, p.at || now), s: cleanStats(p.s) };
+  }
+  function countRivals(now) {
+    const all = saved.rivals || {}, here = new Set();
+    let live = 0, dead = 0;
+    for (const ch in players) {
+      const p = players[ch], r = all[p.id];
+      if (p.id === saved.id || here.has(p.id)) continue;
+      here.add(p.id);
+      if (!p.off) { if (p.hp > 0) live++; else if (r) dead++; }
+      // En el ataúd no se sabe su HP: cuenta como vivo hasta que seguro se le acabó
+      else if (r) { if (r.hp > 0 && now < r.t + r.hp * COFFIN_MS_PER_HP) live++; else dead++; }
+    }
+    for (const id in all) if (!here.has(id) && all[id].hp === 0) dead++;
+    return { live, dead };
+  }
+  function winTick(now) {
+    if (!client || !client.connected || now - netAt < CONFIG.WIN_SYNC_MS) { aloneAt = noneAt = 0; return; }
+    const { live, dead } = countRivals(now);
+    if (saved.hp > 0) {
+      noneAt = 0;
+      if (live) { aloneAt = 0; if (saved.over) { saved.over = 0; saved.result = null; save(); closeWin(); } return; } // entró alguien más: sigue la partida
+      if (!dead || saved.over) return;
+      if (!aloneAt) aloneAt = now;
+      if (now - aloneAt < CONFIG.WIN_SETTLE_MS) return;
+      saved.over = now; saved.venomed = null; save();
+      const list = finalList(now);
+      client.publish(topic('win/0'), JSON.stringify({ g: saved.game || '', id: saved.id, name: myName, t: now, list }), { retain: true, qos: 1 });
+      showWin(list);
+      return;
+    }
+    aloneAt = 0;
+    const w = lastWin;
+    if (w && w.g === (saved.game || '') && w.id !== saved.id && (saved.rivals || {})[w.id] && live <= 1) {
+      if (saved.winSeen === w.t) return;
+      saved.winSeen = w.t; save();
+      showWin(w.list.some(p => p.id === w.id && p.at === 0) ? w.list : finalList(now, w));
+    } else if (live || !dead || saved.winSeen) noneAt = 0;
+    else if (!noneAt) noneAt = now;
+    else if (now - noneAt > CONFIG.WIN_NONE_MS) {
+      saved.winSeen = 'none'; save();
+      showWin(finalList(now));
+    }
+  }
+  // Todos los de la partida: { id, n: nombre, at: cuándo murió (0 = ganó, -1 = se fue vivo), m: minutos que duró, s: lo que hizo }
+  function finalList(now, winner) {
+    const t0 = saved.dealtAt || now;
+    const row = (id, n, at, s) => ({ id, n, at, m: Math.max(0, Math.round(((at > 0 ? at : now) - t0) / 60000)), s });
+    const list = [row(saved.id, myName, saved.hp > 0 ? 0 : saved.diedAt || now, cleanStats(saved.st))];
+    const here = new Set(Object.values(players).map(p => p.id));
+    for (const [id, r] of Object.entries(saved.rivals || {})) {
+      const at = winner && id === winner.id ? 0 : r.hp === 0 ? r.at || r.t : here.has(id) ? Math.min(now, r.t + r.hp * COFFIN_MS_PER_HP) : -1;
+      list.push(row(id, r.n, at, r.s || {}));
+    }
+    return list.sort((a, b) => (a.at === 0 ? -1 : b.at === 0 ? 1 : b.at - a.at)).slice(0, 12);
+  }
+  function cleanList(v) {
+    if (!Array.isArray(v)) return [];
+    return v.slice(0, 12).filter(p => p && typeof p === 'object' && cleanText(p.id, 16)).map(p => ({
+      id: cleanText(p.id, 16), n: cleanName(p.n), at: Number.isFinite(p.at) ? p.at : -1,
+      m: Number.isFinite(p.m) ? Math.max(0, Math.min(9999, Math.round(p.m))) : 0, s: cleanStats(p.s)
+    }));
+  }
+  const longMin = m => m < 1 ? 'menos de 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ` ${m % 60} min` : '');
+  const times = (n, one = 'vez', many = 'veces') => n === 1 ? 'una ' + one : n + ' ' + many;
+
+  // Cada premio: [apodo, cuánto tiene (0 = no le toca), texto]. Los apodos y los textos cuentan lo que hizo, sin decir
+  // «el que más»: así también le puede tocar al que no fue primero en eso.
+  const AWARDS = [
+    ['Puñal por la espalda', s => s.be, s => s.be === 1 ? 'Traicionó su pacto de sangre' : `Traicionó ${s.be} pactos de sangre`],
+    ['Obsesión', s => s.fn >= 2 && s.fv ? s.fn : 0, s => `Mordió ${times(s.fn)} a ${s.fv}`],
+    ['Paladar arriesgado', s => s.po, s => `Bebió sangre envenenada ${times(s.po)}`],
+    ['Espejito, espejito', s => s.mi, s => `Su espejo devolvió ${times(s.mi, 'carta', 'cartas')}`],
+    ['Corazón de cáliz', s => s.gi, s => `Regaló ${s.gi} HP de su propia sangre`],
+    ['Alergia al ajo', s => s.ga, s => `Chocó contra el ajo ${times(s.ga)}`],
+    ['Puntería mortal', s => s.da, s => `Sacó ${s.da} HP a fuerza de cartas`],
+    ['Colmillo inquieto', s => s.bi, s => `Dio ${times(s.bi, 'mordida', 'mordidas')} y bebió ${s.dr || 0} HP`],
+    ['Banco de sangre', s => s.bt, s => `Recibió ${times(s.bt, 'mordida', 'mordidas')}`],
+    ['Panza llena', s => s.mx > HP_START ? s.mx - HP_START : 0, s => `Llegó a tener ${s.mx} HP`],
+    ['Mano suelta', s => s.sp, s => `Gastó ${s.sp} HP en ${times(s.ca || 1, 'carta', 'cartas')}`],
+    ['Siesta en el ataúd', s => s.co >= 60 ? s.co : 0, s => `Pasó ${longMin(Math.round(s.co / 60))} en el ataúd`],
+    ['Sin espacio personal', s => s.ne >= 60 ? s.ne : 0, s => `Estuvo ${longMin(Math.round(s.ne / 60))} muy cerca de alguien`],
+    ['Alma solitaria', s => s.al >= 60 ? s.al : 0, s => `Pasó ${longMin(Math.round(s.al / 60))} sin nadie cerca`]
+  ];
+  // Reparte: primero uno para cada jugador, en lo que más se destacó, y después se suman otros hasta 2 por persona
+  function highlights(list) {
+    const pairs = [];
+    AWARDS.forEach(([title, val, text], a) => {
+      const best = Math.max(...list.map(p => val(p.s) || 0));
+      if (best > 0) for (const p of list) { const v = val(p.s) || 0; if (v > 0) pairs.push({ p, a, title, text: text(p.s), part: v / best }); }
+    });
+    pairs.sort((x, y) => y.part - x.part || x.a - y.a);
+    const used = new Set(), got = new Map(), out = [];
+    const give = x => { used.add(x.a); got.set(x.p, (got.get(x.p) || 0) + 1); out.push(x); };
+    // Antes los que tienen menos para elegir, para que nadie se quede sin nada
+    const options = p => pairs.filter(x => x.p === p);
+    for (const p of list.slice().sort((x, y) => options(x).length - options(y).length)) {
+      const x = options(p).find(o => !used.has(o.a)) || options(p)[0];
+      if (x) give(x); else out.push({ p, a: 99, title: 'Perfil bajo', text: 'Pasó por la fiesta sin hacer ruido' }), got.set(p, 1);
+    }
+    for (const x of pairs) if (x.part === 1 && !used.has(x.a) && got.get(x.p) < 2) give(x);
+    return out.sort((x, y) => x.a - y.a);
+  }
+
+  function showWin(list) {
+    closeSheet();
+    closePact();
+    $('ask').hidden = true;
+    saved.result = list; save();
+    paintWin();
+    $('win').hidden = false;
+    $('win').scrollTop = 0;
+    vibrate([200, 100, 200, 100, 600]);
+  }
+  function paintWin() {
+    const list = cleanList(saved.result), won = list.find(p => p.at === 0), name = p => p.n || 'Jugador';
+    const ranked = list.filter(p => p.at >= 0), mine = p => p.id === saved.id;
+    const max = Math.max(0, ...ranked.map(p => p.m));
+    $('winIcon').src = won ? 'img/crown.webp' : 'img/drop.webp';
+    $('winIcon').classList.toggle('none', !won);
+    $('winTitle').textContent = !won ? 'Nadie sobrevivió' : mine(won) ? '¡Ganaste!' : `Ganó ${name(won)}`;
+    $('winText').textContent = !won ? 'Cayeron todos. Estos son los que más aguantaron.'
+      : (mine(won) ? 'Sos' : 'Fue') + ' el último vampiro en pie. La partida duró ' + longMin(max) + '.';
+    // Con ganador, el primer puesto ya está en el título
+    $('podium').innerHTML = ranked.map((p, i) => ({ p, n: i + 1 })).filter(({ p, n }) => p !== won && (n <= 3 || mine(p)))
+      .map(({ p, n }) => `<li class="p${n}${mine(p) ? ' mine' : ''}"><i>${n}</i><b>${esc(name(p))}${mine(p) ? ' (vos)' : ''}</b><small>aguantó ${longMin(p.m)}</small></li>`).join('');
+    $('hlList').innerHTML = highlights(list).map(x => `<li${mine(x.p) ? ' class="mine"' : ''}><small>${x.title}</small><b>${esc(name(x.p))}${mine(x.p) ? ' (vos)' : ''}</b><span>${esc(x.text)}</span></li>`).join('');
+    showHl(false);
+    $('results').hidden = false;
+  }
+  function showHl(on) {
+    $('winMain').hidden = on;
+    $('winHl').hidden = !on;
+    $('win').scrollTop = 0;
+  }
+  function closeWin() { $('win').hidden = true; $('results').hidden = !saved.result; }
+  $('winMore').addEventListener('click', () => showHl(true));
+  $('hlBack').addEventListener('click', () => showHl(false));
+  $('winClose').addEventListener('click', closeWin);
+  $('results').addEventListener('click', () => { paintWin(); $('win').hidden = false; });
+
   // Conectado a la sala: solo cuentan los canales con un jugador presente y vivo.
   // Sin conexión: cualquier canal detectado vale (solo para ver la detección).
   const isAlive = ch => {
@@ -1231,13 +1556,13 @@
   function renderBite() {
     const btn = $('bite'), sub = $('biteSub');
     const wait = cooldownUntil - Date.now();
-    if (!(saved.hp > 0)) { btn.disabled = true; sub.textContent = 'Estás muerto'; return; }
-    if (shieldLeft('bat')) { btn.disabled = true; sub.textContent = 'Sos murciélago · ' + mmss(shieldLeft('bat')); return; }
-    if (wait > 0) { btn.disabled = true; sub.textContent = `Recargando… ${Math.ceil(wait / 1000)} s`; return; }
-    if (!target) { btn.disabled = true; sub.textContent = nearby().length ? 'Cerca está tu pacto' : 'Nadie cerca'; return; }
+    if (!(saved.hp > 0)) { btn.disabled = true; setRich(sub, 'Estás muerto'); return; }
+    if (shieldLeft('bat')) { btn.disabled = true; setRich(sub, 'Sos murciélago · ' + mmss(shieldLeft('bat'))); return; }
+    if (wait > 0) { btn.disabled = true; setRich(sub, `Recargando… ${Math.ceil(wait / 1000)} s`); return; }
+    if (!target) { btn.disabled = true; setRich(sub, nearby().length ? 'Cerca está tu pacto' : 'Nadie cerca'); return; }
     btn.disabled = false;
     const fang = shieldLeft('fang') > 0, mult = biteDmg(biteMult(), fang) / BITE;
-    sub.textContent = 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} ${eventIcon()}${fang ? '🦷' : ''}` : '');
+    setRich(sub, 'a ' + nameOf(target) + (mult > 1 ? ` · ×${mult} ${eventIcon()}${fang ? '🦷' : ''}` : ''));
   }
 
   // ---------- Cartas ----------
@@ -1277,13 +1602,14 @@
     bat:      c => [`Invisible ${mins(c.ms)}`, `Durante ${mins(c.ms)} nadie te detecta, pero no podés morder ni usar cartas sobre otros.`],
     chalice:  c => [`Das ${c.give} HP`, `Le regala ${c.give} HP al jugador más cercano.`],
     curse:    c => [`Sin cartas ${mins(c.curse)}`, `El más cercano no puede usar cartas por ${mins(c.curse)}.`],
-    antidote: c => ['Cura el veneno', 'Te saca el veneno al instante. Solo se puede usar si estás envenenado.'],
+    antidote: c => ['Cura veneno', 'Te saca el veneno al instante. Solo se puede usar si estás envenenado.'],
     bullet: c => [`Perfora ${c.dmg} HP`, `Le saca ${c.dmg} HP al más cercano, aunque esté lejos, y atraviesa el crucifijo y el espejo.`]
   };
   const cardFx = c => CARD_TEXT[c.id](c)[0];
   const cardTargets = c => (c.give ? nearby() : currentTargets()).filter(ch => !c.near || level[ch] === 2).slice(0, c.splash || 1);
+  const setPlates = (el, c) => ['--name', '--cost', '--name-x', '--cost-x'].forEach((k, i) => el.style.setProperty(k, c.at[i] + '%'));
   const cardHtml = c => `<div class="vc"><img class="vc-art vc-gray" src="img/cards/${c.id}.webp" alt=""><img class="vc-art vc-color" src="img/cards/${c.id}.webp" alt=""><i class="vc-line"></i><img class="vc-plate" src="img/cards/plate.webp" alt="">
-    <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop-card.webp" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span></div>`;
+    <span class="vc-name">${c.name}</span><span class="vc-cost"><img src="img/drop-card.webp" alt="">${c.cost}</span><span class="vc-fx">${cardFx(c)}</span><span class="vc-why"></span></div>`;
 
   // La mano: todos tienen las mismas cartas, que van apareciendo por etapas (el reloj sigue aunque salgas o bloquees)
   const stageAt = n => (saved.dealtAt || 0) + CONFIG.STAGES_MS[n];
@@ -1304,12 +1630,12 @@
     const added = CONFIG.CARDS.filter(c => inHand(c) && !handEls.some(h => h.c === c));
     for (const c of added) {
       const b = document.createElement('button');
-      b.className = c.tall ? 'vc-tall' : '';
+      setPlates(b, c);
       b.setAttribute('aria-label', `${c.name}: cuesta ${c.cost} HP, ${cardFx(c)}`);
       b.innerHTML = cardHtml(c);
       b.addEventListener('click', () => {
         openCard = c;
-        $('sheetCard').className = c.tall ? 'vc-tall' : '';
+        setPlates($('sheetCard'), c);
         $('sheetCard').innerHTML = cardHtml(c);
         $('sheetCost').textContent = `Cuesta ${c.cost} de tu HP`;
         $('sheetInfo').textContent = CARD_TEXT[c.id](c)[1];
@@ -1349,6 +1675,19 @@
     return '';
   }
 
+  // Motivo corto para la banda de la carta. Las esperas no van: esas se ven en el dibujo que se va llenando
+  function cardWhy(c) {
+    if (!(saved.hp > 0)) return '';
+    if (cursedLeft() > 0) return 'Maldición ' + mmss(cursedLeft());
+    if (c.self === 'bite' && garlicOff()) return 'Anulada';
+    if (saved.hp <= c.cost) return 'Falta HP';
+    if (c.self === 'cure' && !saved.venomed) return 'Sin veneno';
+    if (targeted(c) && shieldLeft('bat')) return 'Invisible';
+    if (targeted(c) && !(c.give ? nearby() : currentTargets()).length) return 'Nadie cerca';
+    if (c.near && !cardTargets(c).length) return 'Más cerca';
+    return '';
+  }
+
   // Achica el texto si es más ancho que su cartel
   function fitText(vc, sel, max) {
     const el = vc.querySelector(sel), range = document.createRange();
@@ -1379,6 +1718,13 @@
       vc.dataset.f = f;
       vc.style.setProperty('--p', f * 100 + '%');
       vc.style.setProperty('--f', f);
+    }
+
+    const why = state === 'dim' ? cardWhy(c) : '', band = vc.querySelector('.vc-why');
+    if (band.textContent !== why) {
+      const size = band.textContent.length !== why.length;
+      band.textContent = why;
+      if (size && why && vc.clientWidth) fitText(vc, '.vc-why', .84);
     }
 
     const fx = off ? 'Sin efecto' : on ? 'Activo ' + mmss(on) : wait ? mmss(wait / cardSpeed()) : cardFx(c);
@@ -1435,7 +1781,7 @@
     if (sick) info.unshift(`☠️ Envenenado: −${CONFIG.VENOM.dmg} HP, ${sick.left} ${sick.left === 1 ? 'vez' : 'veces'} más`);
     for (const box of hpBoxes) box.classList.toggle('venomed', !!sick);
     $('shields').hidden = !info.length;
-    $('shields').textContent = info.join(' · ');
+    setRich($('shields'), info.join('\n'));
     if (openCard) {
       const why = cardBlock(openCard);
       $('useCard').disabled = !!why;
@@ -1462,6 +1808,7 @@
     }
     saved.cardAt = Date.now();
     saved.cards = { ...saved.cards, [c.id]: Date.now() };
+    count('ca'); count('sp', c.cost);
     setHp(saved.hp - c.cost); // también guarda
     vibrate(60);
     closeSheet();
@@ -1503,8 +1850,7 @@
     }
 
     calmDown();
-    render();
-    if ($('debug').open && !pocketOn) draw(floor);
+    if (testing) { renderTech(); draw(floor); } else render();
   }
 
   function calmDown() {
@@ -1588,38 +1934,40 @@
 
     renderNearest();
 
-    if ($('debug').open) {
-      for (let ch = 1; ch <= N; ch++) {
-        const r = rows[ch], s = score[ch];
-        r.classList.toggle('self', ch === myCh);
-        r.classList.toggle('on', detected[ch] && ch !== myCh);
-        r.querySelector('i').style.width = Math.min(100, s / 40 * 100) + '%';
-        r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + (order.includes(ch) ? ' → ' + calm[ch].toFixed(0) : '') + ' dB';
-      }
-      const self = score[myCh];
-      let msg;
-      if (!$('emit').checked) msg = 'No estás emitiendo: solo escuchás.';
-      else if (!(saved.hp > 0)) msg = 'Estás muerto: tu tono está apagado.';
-      else if (shieldLeft('bat')) msg = 'Sos murciélago: tu tono está apagado.';
-      else if (self > 25) msg = `✅ Tu micrófono capta tu propio tono (${self.toFixed(0)} dB).`;
-      else if (self > 10) msg = `⚠️ Tu propio tono se capta débil (${self.toFixed(0)} dB).`;
-      else msg = `❌ Tu micrófono no capta tu propio tono (${self.toFixed(0)} dB).`;
-      $('selfcheck').textContent = msg + ` · Ruido de fondo: ${lastFloor.toFixed(0)} dB`;
-    }
   }
+
+  function renderTech() {
+    for (let ch = 1; ch <= N; ch++) {
+      const r = rows[ch], s = score[ch];
+      r.classList.toggle('self', ch === myCh);
+      r.classList.toggle('on', detected[ch] && ch !== myCh);
+      r.querySelector('i').style.width = Math.min(100, s / 40 * 100) + '%';
+      r.querySelector('.db').textContent = ch === myCh ? 'vos' : s.toFixed(0) + (order.includes(ch) ? ' → ' + calm[ch].toFixed(0) : '') + ' dB';
+    }
+    const self = score[myCh];
+    let msg;
+    if (!$('emit').checked) msg = 'No estás emitiendo: solo escuchás.';
+    else if (self > 25) msg = `✅ Tu micrófono capta tu propio tono (${self.toFixed(0)} dB).`;
+    else if (self > 10) msg = `⚠️ Tu propio tono se capta débil (${self.toFixed(0)} dB).`;
+    else msg = `❌ Tu micrófono no capta tu propio tono (${self.toFixed(0)} dB).`;
+    setRich($('selfcheck'), msg + ` · Ruido de fondo: ${lastFloor.toFixed(0)} dB`);
+  }
+
+  // El vampiro que eligió cada uno (de adorno). En gris, los que no están en juego
+  const faceOf = p => `<img class="em face${p.off || !(p.hp > 0) ? ' out' : ''}" src="${iconSrc(ICONS['🧛'][p.v - 1])}" alt="">`;
 
   function renderPlayers() {
     const ol = $('players');
     const chs = Object.keys(players).map(Number).filter(ch => players[ch] && (players[ch].name || !players[ch].off)).sort((a, b) => a - b);
-    const html = !chs.length ? '<li class="empty">Nadie más en la sala</li>' : chs.map(ch => {
+    const html = withIcons(!chs.length ? '<li class="empty">Nadie más en la sala</li>' : chs.map(ch => {
       const p = players[ch];
       const me = ch === myCh && p.id === saved.id;
       let tag;
-      if (p.off) tag = `<span class="end"><span class="tag grey">⚰️ en el ataúd</span><button class="drop" data-ch="${ch}" aria-label="Quitar a ${esc(p.name)}">✕</button></span>`;
-      else if (!(p.hp > 0)) tag = '<span class="tag grey">☠️ muerto</span>';
+      if (p.off) tag = `<span class="tag grey">⚰️ en el ataúd</span>`;
+      else if (!(p.hp > 0)) tag = '<span class="tag grey">🪦 muerto</span>';
       else tag = `<span class="tag">${p.hp} HP</span>`;
-      return `<li><span>${me ? '⭐ ' : ''}${esc(p.name || 'Jugador ' + ch)}${saved.debug ? ` <small style="color:var(--muted)">· canal ${ch}</small>` : ''}</span>${tag}</li>`;
-    }).join('');
+      return `<li${me ? ' class="mine"' : ''}><span>${faceOf(p)}${esc(p.name || 'Jugador ' + ch)}${me ? ' <small>(vos)</small>' : ''}</span>${tag}</li>`;
+    }).join(''));
     // Solo si cambió: si no, un toque justo en el redibujado se perdería
     if (ol.dataset.html !== html) { ol.dataset.html = html; ol.innerHTML = html; }
   }
@@ -1708,7 +2056,7 @@
   // ---------- Trabar el fondo ----------
   // En iPhone no alcanza con el CSS: arrastrar sobre la ventana movería la página de atrás.
   // Solo se deja arrastrar si la propia ventana no entra en la pantalla.
-  for (const id of ['sheet', 'pactSheet', 'ask', 'pocket', 'resume', 'rotate']) {
+  for (const id of ['win', 'sheet', 'pactSheet', 'ask', 'pocket', 'resume', 'rotate']) {
     const el = $(id);
     el.addEventListener('touchmove', e => {
       const inner = e.target.closest && e.target.closest('#pactBody'); // el texto del pacto se desplaza por su cuenta
@@ -1794,7 +2142,7 @@
     closePact();
     setPact({ st: 'offer', id: q.id, name: q.name || 'Jugador ' + ch, k: Math.random().toString(36).slice(2, 12), until: Date.now() + PACT.OFFER_MS });
     sendOffer(saved.pact);
-    toast(`🤝 Le propusiste un pacto a ${saved.pact.name}`);
+    toast(`📜 Le propusiste un pacto a ${saved.pact.name}`);
   }
   // Se repite mientras no haya respuesta, por si se pierde en el camino
   let offerSentAt = 0;
@@ -1827,7 +2175,7 @@
   function onPact(d) {
     const id = cleanText(d.id, 16), k = cleanText(d.k, 16), p = saved.pact, now = Date.now();
     if (!id || !k || id === saved.id || d.to !== saved.id || !isChannel(d.from) || (players[d.from] || {}).id !== id) return;
-    const who = cleanText(players[d.from].name, 16) || 'Jugador ' + d.from;
+    const who = players[d.from].name || 'Jugador ' + d.from;
 
     if (d.a === 'offer') {
       if (p && p.id === id && p.k === k) return; // repetida
@@ -1863,7 +2211,7 @@
       const n = Number.isInteger(d.n) ? Math.max(0, Math.min(MAX_SHARE, d.n)) : 0;
       if (!n || tooSoon('share', id, 300)) return;
       const x = loseHp(n);
-      if (x) toast(`🩸 Atacaron a ${who}: compartiste −${x} HP` + (saved.hp === 0 ? ' · ☠️ Moriste' : ''));
+      if (x) toast(`🩸 Atacaron a ${who}: compartiste −${x} HP` + (saved.hp === 0 ? ' · 🪦 Moriste' : ''));
     } else if (d.a === 'betray') {
       const both = !!p.betray, n = loseHp(PACT.STEAL);
       saved.pactEnd = { k, id, a: both ? 'both' : 'stolen', n };
@@ -1875,6 +2223,7 @@
       endPact('Se traicionaron los dos', `Perdiste ${n} HP, y ${who} también.` + died());
     } else if (d.a === 'stolen' && p.betray && now >= p.betray) {
       const n = Number.isInteger(d.n) ? Math.max(0, Math.min(PACT.STEAL, d.n)) : 0;
+      count('be');
       if (saved.hp > 0) setHp(saved.hp + n);
       endPact(`Traicionaste a ${who}`, `Le robaste ${n} HP.`);
     }
@@ -1882,7 +2231,7 @@
   const MAX_SHARE = Math.ceil(Math.max(CONFIG.FANG.max, BITE * Math.max(1, ...CONFIG.EVENTS.map(e => e.biteMult || 1)), ...CONFIG.CARDS.map(c => c.dmg || 0)) / 2);
   function pactMet() {
     closePact();
-    toast(`🤝 ${saved.pact.name} aceptó: acérquense para sellarlo`);
+    toast(`📜 ${saved.pact.name} aceptó: acérquense para sellarlo`);
     vibrate([80, 60, 80]);
   }
 
@@ -1996,7 +2345,7 @@
       seekPact(p);
       pactSend('accept', p);
       closePact();
-      toast(`🤝 Aceptaste: acercate a ${p.name} para sellarlo`);
+      toast(`📜 Aceptaste: acercate a ${p.name} para sellarlo`);
     } else if (p.st === 'offer' || p.st === 'seek') { breakPact('cancel'); closePact(); }
     else ask(`¿Traicionar a ${p.name}? Le robás hasta ${PACT.STEAL} HP y se corta el pacto. No te podés arrepentir.`, 'Traicionar', () => {
       const q = saved.pact;
@@ -2022,44 +2371,50 @@
     if (playing && (!client || !client.connected)) { toast('Sin conexión a la sala'); return; }
     askFn();
   });
-  $('players').addEventListener('click', e => {
-    const b = e.target.closest('.drop');
-    if (!b) return;
-    const ch = +b.dataset.ch, p = players[ch];
-    if (!p) return;
-    ask(`¿Quitar a ${p.name || 'Jugador ' + ch} de la lista de todos? Si vuelve a entrar, reaparece con su HP.`, 'Quitar', () => {
-      if (players[ch] && players[ch].id === p.id) dropPlayer(ch);
-    });
-  });
-  $('newGame').addEventListener('click', () => {
-    ask(`¿Empezar una partida nueva? Todos en la sala «${roomName}» vuelven a ${HP_START} HP y se quita a los que están en el ataúd. No se puede deshacer.`, 'Empezar de cero', startNewGame);
-  });
 
   // ---------- Entrar / salir ----------
+  // Lo que no va en un nombre desaparece al escribirlo (no en medio de una tilde o una palabra a medio armar)
+  let nameTip;
+  const fixName = () => {
+    const el = $('name'), v = el.value, ok = nameChars(v);
+    if (ok === v) return;
+    const at = nameChars(v.slice(0, el.selectionStart)).length;
+    el.value = ok;
+    el.setSelectionRange(at, at);
+    if (/[^\p{Script=Latin}0-9\s]/u.test(v.normalize('NFC'))) {
+      $('nameTip').textContent = '· solo letras y números';
+      clearTimeout(nameTip);
+      nameTip = setTimeout(() => { $('nameTip').textContent = ''; }, 3000);
+    }
+  };
+  $('name').addEventListener('input', e => { if (!e.isComposing) fixName(); });
+  $('name').addEventListener('compositionend', fixName);
+
+  const paintFaces = () => { for (const b of $('faces').children) b.setAttribute('aria-checked', +b.dataset.v === saved.face); };
+  $('faces').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    saved.face = +b.dataset.v; save(); paintFaces();
+  });
+  paintFaces();
+
   function readForm() {
     showError('');
-    myName = $('name').value.trim();
+    myName = $('name').value = cleanName($('name').value);
     if (!myName) { showError('Poné tu nombre para entrar.'); $('name').focus(); return false; }
-    // Para la red no cuentan mayúsculas, espacios ni acentos: «cripta» y «CRIPTA» son la misma sala
-    const roomId = t => t.normalize('NFD').toLowerCase().replace(/[^a-z0-9-]/g, '');
-    roomName = $('room').value.trim().replace(/\s+/g, ' ');
-    if (!roomId(roomName)) roomName = CONFIG.ROOM;
-    roomName = roomName[0].toUpperCase() + roomName.slice(1);
-    room = roomId(roomName);
-    $('room').value = roomName;
     return true;
   }
-  async function start(wipe) {
+  async function start() {
     if ($('start').disabled || !readForm()) return;
-    $('start').disabled = $('wipe').disabled = true;
+    $('start').disabled = true;
     $('start').textContent = 'Entrando…';
-    try { await enter(wipe); } finally {
-      $('start').disabled = $('wipe').disabled = false;
+    try { await enter(); } finally {
+      $('start').disabled = false;
       $('start').textContent = 'Entrar a la sala';
     }
   }
 
-  async function enter(wipe) {
+  async function enter() {
     const sameRoom = saved.room === room;
     myCh = isChannel(saved.ch) ? saved.ch : 1;
     // El audio va primero: los celulares solo lo permiten justo después del toque
@@ -2075,9 +2430,8 @@
     myCh = taken ? chooseChannel(taken, sameRoom ? saved.ch : 0) : sameRoom && isChannel(saved.ch) ? saved.ch : 1 + Math.floor(Math.random() * N);
     if (!myCh) { stopAudio(); showError(FULL); return; }
 
-    wipePending = wipe;
-    const sameGame = !wipe && sameRoom && typeof saved.hp === 'number';
-    Object.assign(saved, { name: myName, room, roomName, ch: myCh });
+    const sameGame = sameRoom && typeof saved.hp === 'number';
+    Object.assign(saved, { name: myName, room, ch: myCh });
     if (!sameGame) { saved.hp = HP_START; saved.ts = Date.now(); saved.game = ''; Object.assign(saved, cleanState()); }
     // (también si el reloj del celular se atrasó y el reparto quedó en el futuro)
     if (!sameGame || !(saved.dealtAt <= Date.now())) dealHand(); else buildHand();
@@ -2093,6 +2447,7 @@
     renderPlayers();
     renderCards();
     renderPact();
+    closeWin(); // muestra o esconde «Ver quién ganó»
     $('setup').hidden = true;
     $('run').hidden = false;
     $('biteBar').hidden = false;
@@ -2101,6 +2456,7 @@
     renderEvent(Date.now());
     requestWakeLock();
 
+    setNet(false, 'Conectando…');
     if (window.mqtt) connectNet();
     else setNet(false, 'No se pudo cargar la conexión (MQTT)');
   }
@@ -2114,6 +2470,7 @@
     stopAudio();
     setPocket(false);
     closeSheet();
+    closeWin();
     $('ask').hidden = true;
     wakeLock && wakeLock.release().catch(() => {});
     wakeLock = null;
@@ -2125,30 +2482,125 @@
     $('setup').hidden = false;
   }
 
-  $('start').addEventListener('click', () => start(false));
-  $('wipe').addEventListener('click', () => {
-    if ($('wipe').disabled || !readForm()) return;
-    ask(`¿Reiniciar la sala «${roomName}» y entrar? Todos arrancan de cero con ${HP_START} HP, también los que ya están jugando. No se puede deshacer.`, 'Reiniciar todo', () => start(true));
-  });
+  $('start').addEventListener('click', start);
   $('leave').addEventListener('click', leave);
-  $('reset').addEventListener('click', () => { breakPact('left'); Object.assign(saved, cleanState()); setHp(HP_START); toast('HP reiniciado a 100'); });
   setInterval(() => { if (playing) { renderBite(); if (!pocketOn) renderCards(); } }, 500);
 
-  // ---------- Detalles técnicos: se muestran/ocultan tocando la versión ----------
-  // También con ?debug en la URL. La elección queda guardada en el celular.
-  function setDebug(on) {
-    saved.debug = on; save();
-    $('debugCard').hidden = !on;
-    $('debug').open = on;
-    $('version').classList.toggle('debug', on);
-    $('version').textContent = CONFIG.NAME + ' ' + CONFIG.VERSION + (on ? ' · detalles técnicos' : '');
+  // ---------- Técnico: pantalla oculta que se abre tocando la versión (o con ?debug en la dirección) ----------
+  delete saved.debug; // de versiones viejas
+  $('version').textContent = $('techTitle').textContent = CONFIG.NAME + ' ' + CONFIG.VERSION;
+  const PANES = { Room: 'paneRoom', Details: 'paneDetails', Tones: 'paneTones' };
+  function techTab(name) {
+    stopTest();
+    for (const k in PANES) {
+      $('tab' + k).setAttribute('aria-selected', k === name);
+      $(PANES[k]).hidden = k !== name;
+    }
+    // La prueba es una página aparte: al sacarla se apagan también su micrófono y sus tonos
+    $('paneTones').innerHTML = name === 'Tones' ? '<iframe src="tonos.html" title="Prueba de tonos" allow="microphone; autoplay; screen-wake-lock; clipboard-write"></iframe>' : '';
+    if (name === 'Room') showWho();
   }
-  if (new URLSearchParams(location.search).has('debug')) saved.debug = true;
-  setDebug(!!saved.debug);
-  $('version').addEventListener('click', () => {
-    setDebug(!saved.debug);
-    toast(saved.debug ? 'Detalles técnicos visibles' : 'Detalles técnicos ocultos');
+  let whoAsk = 0;
+  // Borra de la sala a uno que está en el ataúd, si mientras tanto no volvió ni cambió
+  function kick(ch, id) {
+    return new Promise(resolve => {
+      if (!window.mqtt) { resolve('error'); return; }
+      const c = mqtt.connect(BROKER, { clientId: 'vf_k_' + Math.random().toString(36).slice(2, 10), reconnectPeriod: 0, clean: true });
+      let over = false, p = null;
+      const done = v => { if (over) return; over = true; c.end(v !== 'ok'); resolve(v); };
+      setTimeout(() => done('error'), CONFIG.SCAN_MAX_MS);
+      c.on('error', () => done('error'));
+      c.on('message', (t, payload) => { try { p = payload.length ? JSON.parse(payload.toString()) : null; } catch (_) { p = null; } });
+      c.on('connect', () => c.subscribe(topic('p/' + ch), err => err ? done('error') : setTimeout(() => {
+        if (over) return;
+        if (!p || cleanText(p.id, 16) !== id || !p.off) { done('changed'); return; }
+        c.publish(topic('p/' + ch), '', { retain: true, qos: 1 }, e => done(e ? 'error' : 'ok'));
+      }, CONFIG.SCAN_MS)));
+    });
+  }
+  $('roomList').addEventListener('click', e => {
+    const b = e.target.closest('.drop');
+    if (!b) return;
+    const { ch, id, name } = b.dataset;
+    ask(`¿Quitar a ${name} de la lista de todos? Si vuelve a entrar, reaparece con su HP.`, 'Quitar', async () => {
+      b.disabled = true;
+      const res = await kick(+ch, id);
+      toast(res === 'ok' ? `Quitaste a ${name}` : res === 'changed' ? `${name} ya volvió o ya no estaba` : 'No se pudo quitar: revisá la conexión');
+      if (!$('paneRoom').hidden) showWho();
+    });
   });
+  async function showWho() {
+    const n = ++whoAsk;
+    $('roomWho').textContent = 'Mirando quién está…';
+    $('roomList').hidden = true;
+    const taken = await scanRoom();
+    if (n !== whoAsk) return; // se volvió a pedir
+    const chs = Object.keys(taken || {});
+    $('roomWho').textContent = !taken ? 'Sin conexión: no se puede ver quién está.' : !chs.length ? 'Ahora está vacía.'
+      : chs.length === 1 ? 'Hay 1 jugador:' : `Hay ${chs.length} jugadores:`;
+    $('roomList').hidden = !chs.length;
+    // Solo se puede quitar al que no está: el que tiene el juego abierto volvería a aparecer solo
+    $('roomList').innerHTML = withIcons(chs.map(ch => {
+      const p = taken[ch], name = esc(p.name || 'Jugador ' + ch);
+      const tag = p.off ? `<span class="end"><span class="tag grey">⚰️ en el ataúd</span><button class="drop" data-ch="${ch}" data-id="${esc(p.id)}" data-name="${name}" aria-label="Quitar a ${name}">✕</button></span>`
+        : p.hp > 0 ? '<span class="tag">adentro</span>' : '<span class="tag grey">🪦 muerto</span>';
+      return `<li><span>${faceOf(p)}${name}</span>${tag}</li>`;
+    }).join(''));
+  }
+  function setTech(on) {
+    if (on) techTab('Room'); else { techTab(''); whoAsk++; }
+    $('setup').hidden = on;
+    $('tech').hidden = !on;
+    document.body.classList.toggle('tech', on);
+    showError('');
+    scrollTo(0, 0);
+  }
+  function stopTest() {
+    if (testing) stopAudio();
+    testing = false;
+    $('micOut').hidden = true;
+    $('micTest').textContent = 'Probar el micrófono';
+  }
+  $('micTest').addEventListener('click', async () => {
+    if (testing) return stopTest();
+    $('micTest').disabled = true;
+    myCh = isChannel(saved.ch) ? saved.ch : 1;
+    let ok = true;
+    try { await startAudio(); } catch (_) { ok = false; }
+    $('micTest').disabled = false;
+    // Si se fue de la pantalla mientras el celular pedía permiso, no queda nada prendido
+    if (!ok || $('tech').hidden || $('paneDetails').hidden) {
+      stopAudio();
+      if (!ok) toast('No se pudo usar el micrófono. Revisá el permiso.');
+      return;
+    }
+    testing = true;
+    applyGain();
+    $('micOut').hidden = false;
+    $('micTest').textContent = 'Parar la prueba';
+  });
+  $('emit').addEventListener('change', applyGain);
+  $('reset').addEventListener('click', () => {
+    Object.assign(saved, cleanState(), { hp: HP_START, ts: Date.now() }); save();
+    toast('HP reiniciado a 100');
+  });
+  for (const k in PANES) $('tab' + k).addEventListener('click', () => techTab(k));
+  $('roomLabel').textContent = roomName;
+  $('roomNew').addEventListener('click', () => {
+    ask('¿Crear una sala nueva? Se vacía y todos arrancan de cero, también los que estén jugando ahora. No se puede deshacer.', 'Crear sala', async () => {
+      $('roomNew').disabled = true;
+      $('roomNew').textContent = 'Creando…';
+      const ok = await createRoom();
+      $('roomNew').disabled = false;
+      $('roomNew').textContent = 'Crear sala nueva';
+      toast(ok ? 'Sala lista: ya pueden entrar' : 'No se pudo crear: revisá la conexión y probá de nuevo');
+      if (!$('paneRoom').hidden) showWho();
+    });
+  });
+  $('techBack').addEventListener('click', () => setTech(false));
+  $('version').addEventListener('click', () => { if (!playing && !$('start').disabled) setTech(true); });
+  $('version').addEventListener('keydown', e => { if (e.key === 'Enter') $('version').click(); });
+  if (new URLSearchParams(location.search).has('debug')) setTech(true);
 
   // ---------- Instalar en el celular ----------
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

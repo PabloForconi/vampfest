@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="robots" content="noindex">
+<title>Bite Me! · Prueba de tonos</title>
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+  /* Página aparte del juego: sirve para saber cuántos tonos a la vez distingue un celular. No usa la red ni guarda nada */
+  @font-face { font-family: "Bite Serif"; src: url(fonts/bite-serif-regular.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+  @font-face { font-family: "Bite Serif"; src: url(fonts/bite-serif-bold.woff2) format("woff2"); font-weight: 600 900; font-display: swap; }
+  :root { --bg: #090909; --line: #4c4742; --text: #eadfd3; --muted: #a39a94; --blood: #d0202d; --ok: #5fd38a; --warn: #f0b429;
+    --serif: "Bite Serif", ui-serif, "Noto Serif", "Palatino Linotype", Palatino, "Times New Roman", serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.4 var(--serif); }
+  main { max-width: 520px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; text-align: center; }
+  h2 { margin: 22px 0 8px; font-size: 1rem; }
+  p { margin: 0 0 12px; }
+  .soft { color: var(--muted); font-size: .92rem; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .row.two { grid-template-columns: 1fr 1fr; }
+  button { font: 600 1rem/1.2 var(--serif); color: var(--text); background: #151211; border: 1px solid var(--line); border-radius: 10px; min-height: 46px; padding: 8px; width: 100%; cursor: pointer; }
+  button[aria-pressed="true"] { background: #5c0a11; border-color: var(--blood); }
+  button.main { background: #8a1019; border-color: var(--blood); min-height: 56px; font-size: 1.15rem; margin-top: 14px; }
+  label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--blood); }
+  input[type=range] { flex: 1; accent-color: var(--blood); }
+  select { font: inherit; color: var(--text); background: #151211; border: 1px solid var(--line); border-radius: 8px; min-height: 44px; padding: 4px 8px; }
+  #verdict { margin: 16px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
+  #verdict b { display: block; font-size: 1.35rem; }
+  #tones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .t { position: relative; overflow: hidden; border: 1px solid #2c2827; border-radius: 8px; padding: 6px 4px; text-align: center; background: #100e0d; }
+  .t i { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--muted); }
+  .t b { display: block; }
+  .t small { display: block; color: var(--muted); font-size: .78rem; }
+  .t.want { border-color: var(--line); }
+  .t.ok { border-color: var(--ok); } .t.ok i { background: var(--ok); } .t.ok small.s { color: var(--ok); }
+  .t.extra { border-color: var(--warn); } .t.extra small.s { color: var(--warn); }
+  .t.on { background: #5c0a11; }
+  #msg { min-height: 1.4em; margin: 10px 0 0; text-align: center; }
+  a { display: block; margin-top: 26px; padding: 12px; text-align: center; color: var(--text); }
+  /* Dentro de la pantalla oculta del juego */
+  .in, .in body { background: none; overflow: hidden; }
+  .in main { display: flow-root; padding: 0; max-width: none; }
+  .in h1, .in a { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba de tonos</h1>
+  <p class="soft" style="text-align:center">Un aparato emite y otro escucha. Elegí lo mismo en los dos.</p>
+
+  <p class="soft" id="pcTip" style="text-align:center" hidden>En la PC: pabloforconi.github.io/vampfest/tonos.html</p>
+
+  <h2>Este aparato</h2>
+  <div class="row two" id="roles">
+    <button data-role="emit" aria-pressed="false">Emite</button>
+    <button data-role="listen" aria-pressed="true">Escucha</button>
+  </div>
+
+  <h2>Tonos de la prueba</h2>
+  <div class="row" id="sets">
+    <button data-set="8" aria-pressed="true">1 a 8</button>
+    <button data-set="16" aria-pressed="false">1 a 16</button>
+    <button data-set="24" aria-pressed="false">1 a 24</button>
+    <button data-set="odd" aria-pressed="false">Salteados</button>
+  </div>
+  <p class="soft" id="setInfo" style="margin-top:8px"></p>
+
+  <div id="emitBox" hidden>
+    <label><input type="checkbox" id="oneByOne"> De a uno, a todo volumen</label>
+    <label>Volumen <input type="range" id="vol" min="0" max="1" step="0.05" value="1"></label>
+    <p class="soft">Subí el volumen del aparato al máximo. Todos juntos, cada tono sale más bajito que el de un celular real.</p>
+  </div>
+  <div id="listenBox">
+    <label><input type="checkbox" id="own"> Emitir también mi tono, como en el juego
+      <select id="ownTone" aria-label="Mi tono"></select></label>
+  </div>
+
+  <button class="main" id="go">Empezar a escuchar</button>
+  <p id="msg" class="soft" role="status"></p>
+
+  <div id="verdict" hidden><b id="vMain"></b><span id="vSub"></span></div>
+  <div id="tones"></div>
+  <div class="row two" id="after" hidden style="margin-top:12px">
+    <button id="clear">Borrar y repetir</button>
+    <button id="copy">Copiar resultado</button>
+  </div>
+  <p class="soft" id="info" style="margin-top:12px"></p>
+  <a href="./">Volver al juego</a>
+</main>
+
+<script>
+(() => {
+  // Los números de detección son los mismos que los de CONFIG en index.html: si cambian allá, cambiarlos acá
+  const ON_DB = 12, OFF_DB = 8, SMOOTH = 0.5, ANALYZE_MS = 100;
+  const SEEN_MS = 500;      // cuánto seguido hay que oír un tono para darlo por reconocido
+  const STEP_MS = 1500;     // cuánto suena cada tono en "De a uno"
+  // Reparto propuesto para 24 jugadores: 1–8 como hoy, 9–16 en los huecos, 17–24 en las puntas
+  const FREQS = [];
+  for (let i = 0; i < 8; i++) FREQS.push(18000 + i * 300);
+  for (let i = 0; i < 8; i++) FREQS.push(18150 + i * 300);
+  for (let i = 0; i < 6; i++) FREQS.push(17850 - i * 150);
+  FREQS.push(20400, 20550);
+  const N = FREQS.length;
+  const SETS = {
+    8: { is: i => i < 8, info: 'Los 8 tonos que usa el juego hoy.' },
+    16: { is: i => i < 16, info: 'Los de hoy y otros 8 en los huecos, a la mitad de distancia.' },
+    24: { is: () => true, info: 'Todos. Los que bajan de 18 kHz pueden oírse como un pitido.' },
+    odd: { is: i => i % 2 === 0, info: 'Uno sí y uno no: sirve para ver si el celular reconoce tonos que nadie emite.' }
+  };
+
+  const $ = id => document.getElementById(id);
+  const khz = f => (f / 1000).toFixed(2).replace('.', ',');
+  let role = 'listen', set = '8', ctx = null, stream = null, timer = null, stepTimer = null, lock = null, starting = false;
+  let analyser, buf, voices = [], ownOsc, ownGain, current = -1;
+  const score = new Array(N).fill(0), det = new Array(N).fill(false), since = new Array(N).fill(0);
+  const seen = new Array(N).fill(false), best = new Array(N).fill(0);
+
+  const cells = FREQS.map((f, i) => {
+    const d = document.createElement('div');
+    d.innerHTML = `<b>${i + 1}</b><small>${khz(f)}</small><small class="s"></small><i></i>`;
+    $('tones').append(d);
+    const o = document.createElement('option');
+    o.value = i; o.textContent = `${i + 1} · ${khz(f)} kHz`;
+    $('ownTone').append(o);
+    return d;
+  });
+
+  const wanted = () => FREQS.map((_, i) => i).filter(SETS[set].is);
+  const ownIdx = () => role === 'listen' && $('own').checked ? +$('ownTone').value : -1;
+  const list = a => a.map(i => i + 1).join(', ');
+
+  function result() {
+    const me = ownIdx(), want = wanted().filter(i => i !== me);
+    return {
+      want, me,
+      ok: want.filter(i => seen[i]),
+      miss: want.filter(i => !seen[i]),
+      extra: seen.map((s, i) => s && i !== me && !want.includes(i) ? i : -1).filter(i => i >= 0)
+    };
+  }
+
+  function render() {
+    const on = !!ctx, me = ownIdx();
+    for (const b of $('roles').children) b.setAttribute('aria-pressed', b.dataset.role === role);
+    for (const b of $('sets').children) b.setAttribute('aria-pressed', b.dataset.set === set);
+    $('setInfo').textContent = SETS[set].info;
+    $('emitBox').hidden = role !== 'emit';
+    $('listenBox').hidden = role !== 'listen';
+    $('go').textContent = on ? 'Parar' : role === 'emit' ? 'Empezar a emitir' : 'Empezar a escuchar';
+    const r = result(), listened = role === 'listen' && (on || seen.some(Boolean));
+    $('verdict').hidden = $('after').hidden = !listened;
+    if (listened) {
+      $('vMain').textContent = `Reconoció ${r.ok.length} de ${r.want.length}`;
+      $('vSub').textContent = [r.miss.length ? `Faltan: ${list(r.miss)}` : 'No falta ninguno',
+        r.extra.length ? `De más: ${list(r.extra)}` : 'ninguno de más'].join(' · ');
+    }
+    cells.forEach((d, i) => {
+      const want = SETS[set].is(i), mine = i === me;
+      const sounding = on && role === 'emit' && want && (current < 0 || current === i);
+      d.className = 't' + (want ? ' want' : '') + (sounding || (on && mine) ? ' on' : '') +
+        (role === 'listen' && seen[i] && !mine ? (want ? ' ok' : ' extra') : '');
+      const [, , s, bar] = d.children;
+      s.textContent = role === 'emit' ? (sounding ? 'suena' : want ? 'va' : '–')
+        : mine ? 'mío' : on && det[i] ? Math.round(score[i]) + ' dB' : seen[i] ? 'visto' : want ? 'falta' : '–';
+      bar.style.width = on && role === 'listen' && !mine ? Math.min(100, score[i] * 2) + '%' : 0;
+    });
+  }
+
+  function clearResults() { score.fill(0); det.fill(false); since.fill(0); seen.fill(false); best.fill(0); }
+
+  function median(a) { a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : -130; }
+
+  // Igual que analyze() del juego, con los 24 tonos
+  function analyze() {
+    analyser.getFloatFrequencyData(buf);
+    const hz = ctx.sampleRate / analyser.fftSize, bin = f => Math.round(f / hz), now = Date.now();
+    const bins = FREQS.map(bin), noise = [];
+    for (let b = bin(Math.min(...FREQS) - 400), hi = Math.min(buf.length - 1, bin(Math.max(...FREQS) + 400)); b <= hi; b++) {
+      if (isFinite(buf[b]) && !bins.some(c => Math.abs(c - b) <= 6)) noise.push(buf[b]);
+    }
+    const floor = median(noise);
+    bins.forEach((c, i) => {
+      let peak = -Infinity;
+      for (let b = c - 2; b <= c + 2; b++) if (buf[b] > peak) peak = buf[b];
+      score[i] = score[i] * SMOOTH + (isFinite(peak) ? Math.max(0, peak - floor) : 0) * (1 - SMOOTH);
+      if (!det[i] && score[i] > ON_DB) { det[i] = true; since[i] = now; }
+      else if (det[i] && score[i] < OFF_DB) det[i] = false;
+      if (det[i] && now - since[i] >= SEEN_MS) { seen[i] = true; best[i] = Math.max(best[i], score[i]); }
+    });
+    render();
+  }
+
+  // Volumen de cada tono: juntos se reparten el total, para que la suma no sature el parlante
+  function mix() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (role === 'emit') {
+      const want = wanted(), vol = +$('vol').value;
+      voices.forEach((v, i) => v.gain.setTargetAtTime(
+        !SETS[set].is(i) ? 0 : current < 0 ? vol / want.length : current === i ? vol : 0, t, 0.05));
+    } else {
+      const me = ownIdx();
+      ownOsc.frequency.value = FREQS[me < 0 ? 0 : me];
+      ownGain.gain.setTargetAtTime(me < 0 ? 0 : 1, t, 0.05);
+    }
+  }
+
+  function setSteps() {
+    clearInterval(stepTimer); current = -1;
+    if (ctx && role === 'emit' && $('oneByOne').checked) {
+      const next = () => { const w = wanted(); current = w[(w.indexOf(current) + 1) % w.length]; mix(); render(); };
+      next();
+      stepTimer = setInterval(next, STEP_MS);
+    }
+    mix(); render();
+  }
+
+  const voice = f => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f; g.gain.value = 0;
+    o.connect(g); g.connect(ctx.destination); o.start();
+    return [o, g];
+  };
+
+  async function start() {
+    if (starting) return;
+    starting = true;
+    $('msg').textContent = '';
+    try {
+      if (role === 'listen') stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+      if (role === 'listen') {
+        clearResults();
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 8192;
+        analyser.smoothingTimeConstant = 0.5;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        buf = new Float32Array(analyser.frequencyBinCount);
+        [ownOsc, ownGain] = voice(FREQS[0]);
+        timer = setInterval(analyze, ANALYZE_MS);
+      } else voices = FREQS.map(f => voice(f)[1]);
+      const top = ctx.sampleRate / 2;
+      $('info').textContent = `Audio a ${ctx.sampleRate} Hz` + (top < 20600 ? `: este aparato no llega a los tonos de más de ${khz(top)} kHz.` : '.');
+      keepAwake();
+    } catch (e) {
+      stop();
+      $('msg').textContent = role === 'listen' ? 'No pude usar el micrófono. Revisá el permiso y probá de nuevo.' : 'No pude iniciar el audio. Probá de nuevo.';
+    }
+    starting = false;
+    setSteps();
+  }
+
+  function stop() {
+    clearInterval(timer); clearInterval(stepTimer); current = -1;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (ctx) ctx.close().catch(() => {});
+    if (lock) lock.release().catch(() => {});
+    ctx = stream = lock = null; voices = []; det.fill(false); score.fill(0);
+    render();
+  }
+
+  async function keepAwake() {
+    try { if (ctx && 'wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (_) {}
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !ctx) return;
+    ctx.resume().catch(() => {});
+    keepAwake();
+  });
+
+  $('roles').addEventListener('click', e => {
+    const r = e.target.dataset.role;
+    if (!r || r === role || starting) return;
+    stop(); role = r; clearResults(); render();
+  });
+  $('sets').addEventListener('click', e => {
+    if (!e.target.dataset.set) return;
+    set = e.target.dataset.set; clearResults(); setSteps();
+  });
+  $('go').addEventListener('click', () => ctx ? stop() : start());
+  $('oneByOne').addEventListener('change', setSteps);
+  $('vol').addEventListener('input', mix);
+  for (const id of ['own', 'ownTone']) $(id).addEventListener('change', () => { clearResults(); mix(); render(); });
+  $('clear').addEventListener('click', () => { clearResults(); render(); });
+  $('copy').addEventListener('click', async () => {
+    const r = result();
+    const text = [`Prueba de tonos · ${$('sets').querySelector('[aria-pressed="true"]').textContent}`,
+      `Reconoció ${r.ok.length} de ${r.want.length}`, `Faltan: ${list(r.miss) || 'ninguno'}`, `De más: ${list(r.extra) || 'ninguno'}`,
+      `Mi tono: ${r.me < 0 ? 'apagado' : r.me + 1}`, $('info').textContent,
+      'Máximos: ' + best.map((b, i) => b ? `${i + 1}=${Math.round(b)}` : '').filter(Boolean).join(' ')].join('\n');
+    try { await navigator.clipboard.writeText(text); $('msg').textContent = 'Resultado copiado'; }
+    catch (_) { $('msg').textContent = 'No pude copiarlo. Sacá una captura.'; }
+  });
+  render();
+
+  // Dentro del juego va en una pestaña: se adapta su alto, para que no haya dos barras de desplazamiento
+  const frame = window.frameElement;
+  if (frame) {
+    document.documentElement.classList.add('in');
+    $('pcTip').hidden = false;
+    new ResizeObserver(() => { frame.style.height = document.querySelector('main').offsetHeight + 'px'; }).observe(document.querySelector('main'));
+  }
+})();
+</script>
+</body>
+</html>

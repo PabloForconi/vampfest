@@ -15,7 +15,7 @@ Los celulares se detectan entre sí por **ultrasonido** desde el navegador, sin 
 ### Cómo jugar la prueba
 
 1. Abrí el link en 2 o más celulares (Chrome en Android, Safari en iPhone).
-2. Poné tu nombre y la **misma sala** en todos. El juego le da solo a cada celular un canal (tono) libre; si ya hay 8 jugadores, avisa que la sala está llena.
+2. Antes de la fiesta, el que organiza crea la sala (ver **Pantalla técnica**). Los demás solo ponen su nombre (letras y números, hasta 16) y eligen su vampiro, que es de adorno: todos caen en la misma sala. El juego le da solo a cada celular un canal (tono) libre; si ya hay 8 jugadores, avisa que la sala está llena.
 3. Subí el volumen al máximo, sin auriculares, y tocá **Entrar a la sala** (aceptá el permiso de micrófono).
 4. Arriba ves tu barra de HP (al bajar por la página queda fija arriba). Cuando alguien está cerca aparece justo debajo, con su vida y un cartel orientativo (**lejos**, **cerca** o **muy cerca**) que cambia despacio a propósito: el botón **🩸 Succionar** le saca HP al más cercano y te lo suma a vos.
 
@@ -59,7 +59,7 @@ Todos tienen las mismas 12 cartas, que aparecen de a poco, de las más simples a
 
 \* Empieza cuando termina el efecto.
 
-Cómo se ven: **a pleno color**, lista. **Blanco y negro con el color subiendo**, recargando. **Color que baja con línea dorada**, efecto activo. **En color pero oscura**, cargada pero no se puede usar ahora (falta HP o no hay nadie cerca).
+Cómo se ven: **a pleno color**, lista. **Blanco y negro con el color subiendo**, recargando. **Color que baja con línea dorada**, efecto activo. **Apagada y con una banda roja**, cargada pero no se puede usar ahora: la banda dice por qué («Nadie cerca», «Falta HP», «Sin veneno»…).
 
 - El envenenado igual se queda con el HP que succionó. El veneno no se acumula: volver a morder sangre envenenada reinicia la cuenta. Puede matar.
 - El crucifijo no evita ni cura el veneno.
@@ -77,12 +77,22 @@ Banner debajo de la lista de jugadores. Al tocarlo se abre la explicación y se 
 
 Un solo pacto a la vez. Nadie más lo ve: si le proponés a alguien que ya tiene uno, solo te llega que no aceptó. Si uno muere o sale de la sala, se corta y nadie gana nada. Los números están en `CONFIG.PACT`.
 
-### Lista de jugadores y partida nueva
+### Fin de la partida
+
+Gana **el último vivo**. A los 3 s de quedar solo aparece la pantalla de victoria en su celular, y en el de los muertos quién ganó. Muestra también el segundo y el tercer puesto (y el tuyo, si quedaste más abajo) con cuánto aguantó cada uno. Si mueren todos, dice que nadie sobrevivió y muestra a los que más aguantaron.
+
+**Highlights** reparte premios con lo que hizo cada uno (a quién mordió más, si traicionó, cuánto estuvo en el ataúd…): al menos uno por jugador. Después de cerrar, se vuelve a abrir con **Ver quién ganó**, cerca del final de la pantalla de juego.
+
+- Tiene que haber muerto al menos un rival: si los demás solo se van de la sala, no hay ganador.
+- El que está en el ataúd cuenta como vivo hasta que seguro se le acabó el HP.
+- El ganador ya no pierde HP por hambre. Si entra alguien más, la partida sigue.
+- Dos con un pacto no ganan juntos: tiene que quedar uno.
+
+### Lista de jugadores y sala
 
 - **Salir** te borra de la lista de todos al instante.
-- El que apagó la pantalla o perdió la conexión queda "en el ataúd" hasta 10 min y después se lo quita solo. También se lo puede quitar a mano con la **✕**. Si vuelve, reaparece con su HP.
-- **Partida nueva** (abajo de todo, la puede tocar cualquiera) pone a todos los de la sala en 100 HP, sin efectos ni recargas, y quita a los que están en el ataúd. El que no estaba se reinicia al volver.
-- **Reiniciar todo** (en la pantalla de entrada) hace lo mismo desde afuera: entra a la sala y arranca una partida nueva para todos. **Entrar a la sala**, en cambio, sigue con el HP que tenías.
+- El que apagó la pantalla o perdió la conexión queda "en el ataúd" hasta 10 min y después se lo quita solo. El que organiza también lo puede quitar a mano, con la **✕** de la pestaña Sala de la pantalla técnica. Si vuelve, reaparece con su HP.
+- **Empezar de cero** lo maneja solo el que organiza, con **Crear sala nueva** en la pantalla técnica: todos vuelven a 100 HP, sin efectos ni recargas, y se quita a los que están en el ataúd. El que no estaba se reinicia al volver. **Entrar a la sala** sigue con el HP que tenías.
 
 ### Instalar en el celular
 
@@ -96,12 +106,16 @@ Abajo de todo se ve la versión (por ejemplo `Bite Me! v0.8`). Si no coincide co
 
 El botón **🌑 Modo bolsillo** pone la pantalla totalmente negra sin bloquear el celular, para poder guardarlo en el bolsillo sin caer en el ataúd. Los toques no hacen nada; para salir hay que **mantener apretado 1,5 s**. Si te muerden, el celular vibra (en Android).
 
-### Detalles técnicos
+### Pantalla técnica (oculta)
 
-Están ocultos. Para mostrarlos u ocultarlos, **tocá el número de versión** abajo de todo (o abrí el link con `?debug`). La elección queda guardada en el celular. Ahí están las barras de cada canal, el espectro de audio, el control y el volumen del tono, la banda de frecuencia (por defecto 18–20 kHz; tiene que ser la misma en todos), y un botón para reiniciar tu HP.
+Se abre **tocando el número de versión** en la pantalla de entrada, abajo de todo (o con `?debug` en la dirección). Dentro del juego no aparece nada técnico. Tiene tres pestañas:
+
+- **Sala:** quién está adentro, la **✕** para quitar a los que están en el ataúd, y **Crear sala nueva**: la vacía y todos arrancan de cero. Conviene hacerlo antes de cada fiesta. Hay una sola sala (`CONFIG.ROOM`); para probar aparte, agregar `?sala=otra` a la dirección en todos los celulares.
+- **Detalles:** el volumen del tono y la banda de frecuencia (por defecto 18–20 kHz; tiene que ser la misma en todos; los dos valen para jugar hasta recargar la página), una prueba de micrófono con las barras de cada canal y el espectro, y un botón para reiniciar tu HP.
+- **Tonos** (`tonos.html`, que también se puede abrir sola, por ejemplo en una PC): un aparato emite hasta 24 tonos y otro muestra cuáles reconoce. Es para saber si entran más de 8 jugadores; el juego sigue usando 8.
 
 ### Cómo funciona
 
 - **Proximidad:** cada celular emite un tono puro en la frecuencia de su canal (por ejemplo 18.0, 18.3, 18.6 … 20.1 kHz) y analiza el micrófono con una FFT. Si encuentra un pico en la frecuencia de otro canal, por encima del ruido de fondo, lo marca como cercano.
 - **Red:** los celulares intercambian presencia, mordidas y HP por un broker MQTT público (HiveMQ, sin cuenta). Es suficiente para probar, pero cualquiera que conozca el nombre de la sala puede ver los mensajes.
-- **HP:** cada celular guarda su propio HP en el navegador. Si volvés a entrar a la misma sala, seguís con tu HP (menos el tiempo que estuviste en el ataúd).
+- **HP:** cada celular guarda su propio HP en el navegador. Si salís y volvés a entrar, seguís con tu HP (menos el tiempo que estuviste en el ataúd).
